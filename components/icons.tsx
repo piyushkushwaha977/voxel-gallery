@@ -1,0 +1,145 @@
+export type IconName =
+  | "i-wa"
+  | "i-ig"
+  | "i-sun"
+  | "i-moon"
+  | "i-pause"
+  | "i-play"
+  | "i-arrow"
+  | "i-down"
+  | "i-updown"
+  | "i-close"
+  | "i-heart";
+
+/** Renders one icon from the sprite below. */
+export function Icon({
+  name,
+  className = "ico",
+  style,
+}: {
+  name: IconName;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" style={style}>
+      <use href={`#${name}`} />
+    </svg>
+  );
+}
+
+/** Mounted once per document so every <use> above resolves. */
+export function IconSprite() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <symbol id="i-wa" viewBox="0 0 24 24">
+        <path
+          d="M12 2.6a9.4 9.4 0 0 0-8.1 14.2L2.6 21.4l4.7-1.2A9.4 9.4 0 1 0 12 2.6Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M8.7 7.5c.3-.3.8-.2 1 .2l.9 1.9c.1.3 0 .6-.2.8l-.6.6c.6 1.3 1.6 2.3 2.9 2.9l.6-.6c.2-.2.5-.3.8-.2l1.9.9c.4.2.5.7.2 1l-.7.8c-.5.5-1.2.7-1.9.5-2.6-.8-4.6-2.8-5.4-5.4-.2-.7 0-1.4.5-1.9l.6-.5Z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol id="i-ig" viewBox="0 0 24 24">
+        <rect
+          x="3.2"
+          y="3.2"
+          width="17.6"
+          height="17.6"
+          rx="5.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="4.1"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle
+          cx="12"
+          cy="12"
+          r="4.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          d="M20 14.7A8.3 8.3 0 0 1 9.3 4a8.3 8.3 0 1 0 10.7 10.7Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M7.5 4.8v14.4L19 12z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path
+          d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24">
+        <path
+          d="M12 4.5v14M6.5 13l5.5 5.5 5.5-5.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </symbol>
+      <symbol id="i-updown" viewBox="0 0 24 24">
+        <path
+          d="M12 3v18M7.5 7.5 12 3l4.5 4.5M7.5 16.5 12 21l4.5-4.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path
+          d="M6 6l12 12M18 6 6 18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path d="M12 20.3s-7.6-4.6-7.6-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.6 2.7c0 5.6-7.6 10.2-7.6 10.2Z" />
+      </symbol>
+    </svg>
+  );
+}
