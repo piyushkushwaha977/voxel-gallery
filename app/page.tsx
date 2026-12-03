@@ -13,7 +13,10 @@ import { Closing } from "@/components/sections/closing";
 export default function Home() {
   return (
     <ProductSheetProvider>
-      <a className="skip" href="#shelf">
+      <a
+        className="absolute top-[-80px] left-3 z-100 rounded-sm bg-ink px-3.5 py-2.5 font-semibold text-bg no-underline focus:top-[calc(12px+env(safe-area-inset-top,0px))]"
+        href="#shelf"
+      >
         Skip to the shelf
       </a>
       <SiteHeader />

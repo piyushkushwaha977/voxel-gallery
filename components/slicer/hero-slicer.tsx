@@ -17,6 +17,7 @@ import { useIsWide, usePrefersReducedMotion } from "@/hooks/use-media-query";
 import { useProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { Ruler } from "./ruler";
+import { cn } from "@/lib/utils";
 
 type Mode = "finished" | "printing" | "slicing" | "preview";
 
@@ -32,6 +33,9 @@ const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 function boxFor(p: Product, isWide: boolean): Box {
   return isWide ? p.wide : p.sq;
 }
+
+const PLATE_LINK =
+  "group/link inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-none p-0 font-mono font-stretch-[87.5%] text-[0.7rem] tracking-[0.07em] whitespace-nowrap text-mat-ink uppercase hover:underline hover:underline-offset-4";
 
 export function HeroSlicer() {
   const reduced = usePrefersReducedMotion();
@@ -507,7 +511,7 @@ export function HeroSlicer() {
   const specLabel = (
     <>
       No. {product.no}
-      <span className="spec-mat"> · {product.material}</span> ·{" "}
+      <span className="max-sm:hidden"> · {product.material}</span> ·{" "}
       {product.layer.toFixed(2)} mm layers
     </>
   );
@@ -515,7 +519,7 @@ export function HeroSlicer() {
   return (
     <>
       <figure
-        className="slicer"
+        className="slicer flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-[0_40px_90px_-50px_var(--shadow)] wide:col-start-2 wide:row-span-2 wide:row-start-1"
         id="slicer"
         ref={figureRef}
         style={{ "--vbg": product.bg } as React.CSSProperties}
@@ -532,10 +536,10 @@ export function HeroSlicer() {
           }
         }}
       >
-        <div className="slicer-bar slicer-bar--top">
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 px-4 py-[11px] font-mono text-[0.68rem] font-stretch-[87.5%] leading-[1.3] tracking-[0.07em] text-on-vitrine-2 uppercase max-sm:px-3 max-sm:py-2.5 border-b border-vitrine-line">
           <span>{specLabel}</span>
-          <span className="hint">
-            <Icon name="i-updown" className="" />
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Icon name="i-updown" className="size-3.5" />
             Drag to slice
           </span>
         </div>
@@ -619,60 +623,73 @@ export function HeroSlicer() {
           </div>
         </div>
 
-        <figcaption className="slicer-bar slicer-bar--foot">
-          <span className="status" ref={statusRef} data-state="finished">
-            <i aria-hidden="true" />
+        <figcaption className="grid grid-cols-[repeat(2,auto)] items-center justify-between gap-x-4 gap-y-2 px-4 py-[11px] font-mono text-[0.68rem] font-stretch-[87.5%] leading-[1.3] tracking-[0.07em] text-on-vitrine-2 uppercase max-sm:px-3 max-sm:py-2.5 border-t border-vitrine-line tabular-nums sm:grid-cols-[repeat(4,auto)]">
+          <span
+            className="group inline-flex items-center gap-2 text-on-vitrine"
+            ref={statusRef}
+            data-state="finished"
+          >
+            <i className="size-[7px] rounded-full bg-ok shadow-[0_0_0_3px_color-mix(in_srgb,var(--ok)_25%,transparent)] group-data-[state=printing]:animate-blink group-data-[state=printing]:bg-layer group-data-[state=printing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--layer)_25%,transparent)] group-data-[state=slicing]:animate-blink group-data-[state=slicing]:bg-layer group-data-[state=slicing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--layer)_25%,transparent)] group-data-[state=preview]:bg-on-vitrine-2 group-data-[state=preview]:shadow-none" aria-hidden="true" />
             <span ref={statusTextRef}>Finished</span>
           </span>
           <span>
-            Layer <b ref={roLayer}>{formatNumber(product.layers)}</b>/
+            Layer <b className="font-semibold text-on-vitrine" ref={roLayer}>{formatNumber(product.layers)}</b>/
             <span>{formatNumber(product.layers)}</span>
           </span>
           <span>
-            Z <b ref={roZ}>{(product.layers * product.layer).toFixed(2)}</b> mm
+            Z <b className="font-semibold text-on-vitrine" ref={roZ}>{(product.layers * product.layer).toFixed(2)}</b> mm
           </span>
           <span>
-            <b ref={roTime}>{formatTime(product.mins)}</b>
+            <b className="font-semibold text-on-vitrine" ref={roTime}>{formatTime(product.mins)}</b>
           </span>
         </figcaption>
       </figure>
 
-      <div className="plate">
-        <div className="plate-top">
-          <p className="eyebrow">On the build plate</p>
+      <div className="@container grid min-w-0 grid-cols-1 gap-2.5 self-end border-t border-line pt-5 wide:col-start-1 wide:row-start-2">
+        <div className="flex min-h-10 items-center justify-between gap-3">
+          <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">On the build plate</p>
           <button
-            className={autoOn ? "plate-link auto-btn" : "plate-link auto-btn is-paused"}
+            className={cn(PLATE_LINK, "text-ink-3 hover:text-ink hover:no-underline")}
             type="button"
             onClick={() => setAuto(!autoRef.current.on)}
           >
-            <Icon name="i-pause" className="i-pause" />
-            <Icon name="i-play" className="i-play" />
-            <span className="auto-label">{autoOn ? "Pause" : "Play"}</span>
-            <span className="vh"> the piece rotation</span>
+            {/* React already knows which state we are in, so render one icon
+                rather than toggling two with CSS. */}
+            <Icon name={autoOn ? "i-pause" : "i-play"} className="size-3.5" />
+            <span>{autoOn ? "Pause" : "Play"}</span>
+            <span className="sr-only"> the piece rotation</span>
           </button>
         </div>
-        <div className="plate-head">
-          <p className="plate-title" id="plate-title">
+        <div className="flex items-baseline justify-between gap-x-4 gap-y-1.5">
+          <p
+            className="min-w-0 flex-auto overflow-hidden font-display text-[min(var(--text-title),calc((100cqi-96px)/11.6))] leading-[1.12] font-[720] font-stretch-104% tracking-[-0.025em] text-ellipsis whitespace-nowrap"
+            id="plate-title"
+          >
             {product.title}
           </p>
-          <span className="price">{formatPrice(product.price)}</span>
+          <span className="shrink-0 font-display leading-none font-[760] font-stretch-110% tracking-[-0.025em] tabular-nums text-[1.4rem]">
+            {formatPrice(product.price)}
+          </span>
         </div>
-        <div className="plate-row">
-          <p className="plate-meta mono">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 overflow-hidden font-mono font-stretch-[87.5%] text-micro tracking-[0.04em] text-ellipsis whitespace-nowrap text-ink-3 uppercase">
             {product.kind} · H {product.h} mm
           </p>
           <button
-            className="plate-link"
+            className={PLATE_LINK}
             type="button"
             aria-describedby="plate-title"
             onClick={() => sheet.open(product.id)}
           >
             View details
-            <Icon name="i-arrow" className="" />
+            <Icon
+              name="i-arrow"
+              className="size-4 transition-transform duration-200 group-hover/link:translate-x-[3px]"
+            />
           </button>
         </div>
         <div
-          className={autoOn ? "plate-thumbs is-auto" : "plate-thumbs"}
+          className={cn("mt-0.5 flex flex-wrap gap-2", autoOn && "is-auto")}
           ref={thumbsRef}
           role="group"
           aria-label="Print another piece"
@@ -681,7 +698,7 @@ export function HeroSlicer() {
             <button
               key={p.id}
               type="button"
-              className="thumb"
+              className="thumb relative size-13 cursor-pointer overflow-hidden rounded-md border border-line-2 bg-vitrine p-0 transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--ink)] after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-0 after:bg-cta after:content-['']"
               aria-pressed={i === idx}
               aria-label={`Print ${p.title}`}
               title={p.title}
@@ -695,6 +712,7 @@ export function HeroSlicer() {
                 height={52}
                 loading="lazy"
                 decoding="async"
+                className="size-full object-cover"
               />
             </button>
           ))}

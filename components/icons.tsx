@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 export type IconName =
   | "i-wa"
   | "i-ig"
@@ -14,7 +16,7 @@ export type IconName =
 /** Renders one icon from the sprite below. */
 export function Icon({
   name,
-  className = "ico",
+  className,
   style,
 }: {
   name: IconName;
@@ -22,7 +24,15 @@ export function Icon({
   style?: React.CSSProperties;
 }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" style={style}>
+    <svg
+      /* 20px unless the caller says otherwise; containers that size their own
+         icons (buttons, chips) do it with a descendant utility, which outranks
+         this because it is the more specific selector. */
+      className={cn("size-5 shrink-0", className)}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      style={style}
+    >
       <use href={`#${name}`} />
     </svg>
   );

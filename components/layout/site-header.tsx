@@ -6,6 +6,8 @@ import { waLink } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { BrandLogo } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
+import { btn } from "@/lib/button";
+import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -29,20 +31,34 @@ export function SiteHeader() {
   }, [menuOpen]);
 
   return (
-    <header className={scrolled ? "site-head is-scrolled" : "site-head"}>
-      <div className="wrap head-row">
-        <a className="brand" href="#top" aria-label="Voxel home">
+    <header
+      className={cn(
+        "sticky top-[env(safe-area-inset-top,0px)] z-50 border-b border-transparent bg-[color-mix(in_srgb,var(--bg)_86%,transparent)] backdrop-blur-[14px] backdrop-saturate-[1.3] transition-[border-color] duration-200",
+        scrolled && "border-b-line",
+      )}
+    >
+      {/* Three mutually exclusive ranges: overlapping max-* variants would race. */}
+      <div className="wrap flex min-h-[66px] items-center max-xs:gap-1.5 xs:max-cta:gap-2.5 cta:gap-4">
+        <a
+          className="inline-flex min-h-11 items-center text-ink no-underline"
+          href="#top"
+          aria-label="Voxel home"
+        >
           <BrandLogo />
         </a>
-        <nav className="nav" aria-label="Main">
+        <nav className="ml-auto hidden gap-0.5 nav:flex" aria-label="Main">
           {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href}>
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-sm px-3 py-[9px] text-[0.95rem] text-ink-2 no-underline hover:bg-bg-2 hover:text-ink"
+            >
               {item.label}
             </a>
           ))}
         </nav>
         <button
-          className="menu-btn"
+          className="ml-auto inline-flex min-h-10.5 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-transparent text-[0.94rem] max-xs:px-2.5 xs:px-3.5 nav:hidden"
           type="button"
           aria-expanded={menuOpen}
           aria-controls="mnav"
@@ -52,18 +68,18 @@ export function SiteHeader() {
         </button>
         <ThemeToggle />
         <a
-          className="btn btn-primary btn-sm head-cta"
+          className={cn(btn({ size: "sm" }), "max-xs:px-2.5 xs:max-cta:px-3")}
           href={waLink(GENERAL_MSG)}
           target="_blank"
           rel="noopener"
           aria-label="Ask on WhatsApp"
         >
           <Icon name="i-wa" />
-          <span className="label">WhatsApp</span>
+          <span className="max-cta:hidden">WhatsApp</span>
         </a>
       </div>
       <nav
-        className="mnav wrap"
+        className="wrap pt-1 pb-3 nav:hidden"
         id="mnav"
         aria-label="Sections"
         hidden={!menuOpen}
@@ -72,7 +88,11 @@ export function SiteHeader() {
         }}
       >
         {NAV_ITEMS.map((item) => (
-          <a key={item.href} href={item.href}>
+          <a
+            key={item.href}
+            href={item.href}
+            className="block border-t border-line py-3.5 text-[1.05rem] no-underline"
+          >
             {item.label}
           </a>
         ))}
