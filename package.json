@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "visual:shots": "node tools/visual/shoot.mjs",
+    "visual:diff": "node tools/visual/diff.mjs",
+    "visual:slicer": "node tools/visual/slicer-probe.mjs",
+    "visual:anim": "node tools/visual/anim-probe.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -29,6 +33,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "pixelmatch": "^7.1.0",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

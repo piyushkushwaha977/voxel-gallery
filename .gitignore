@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .reference/
+
+# visual harness output (screenshots and geometry dumps, not source)
+/tools/visual/shots/
+/tools/visual/slicer-*.json
