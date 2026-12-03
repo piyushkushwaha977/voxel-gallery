@@ -44,3 +44,6 @@ next-env.d.ts
 # visual harness output (screenshots and geometry dumps, not source)
 /tools/visual/shots/
 /tools/visual/slicer-*.json
+
+
+voxel-reference-original.html

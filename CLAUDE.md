@@ -90,4 +90,4 @@ Tokens (`@theme`, `:root`, both dark blocks), `@layer base`, the global reduced-
 
 ## Git
 
-Solo project, single `main` branch, no remote. Commit directly to `main` when work is done.
+Solo project, single `main` branch, pushed to `origin` (GitHub, `piyushkushwaha977/voxel-gallery`). Commit directly to `main` when work is done.
