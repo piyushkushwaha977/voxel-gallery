@@ -2,6 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
+import { WIDE_MQ } from "@/lib/breakpoints";
+
 const neverChanges = () => () => {};
 
 /**
@@ -39,7 +41,7 @@ export function useMediaQuery(query: string): boolean {
 
 /** True once the viewport is wide enough for the slicer's 4:3 crop. */
 export function useIsWide(): boolean {
-  return useMediaQuery("(min-width: 1100px)");
+  return useMediaQuery(WIDE_MQ);
 }
 
 /** Touch devices get ig.me DM links, which do not work on Instagram's website. */

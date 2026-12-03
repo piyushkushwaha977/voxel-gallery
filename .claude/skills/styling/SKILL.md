@@ -5,7 +5,7 @@ description: Voxel's styling rules — Tailwind utilities on the element, the cu
 
 # Voxel styling
 
-Styling lives on the element in `className`. `app/globals.css` is tokens plus a short list of things a class attribute cannot express. **Do not move component rules back into the stylesheet.**
+Styling lives on the element in `className` — that is the convention here, and new CSS follows it. `app/globals.css` is tokens plus a short list of things a class attribute cannot express. **Do not move component rules back into the stylesheet.** When a utility string gets unwieldy, use a `cva` (see `lib/button.ts`) or an `@utility`, not a new `@layer components` rule.
 
 ## Tokens
 
@@ -57,11 +57,11 @@ Only what a class attribute cannot express:
 
 - tokens, `@layer base`, the global `prefers-reduced-motion: reduce` kill-switch
 - `@utility wrap` (needs `max(gutter, env(safe-area-inset-*))`)
-- `@utility art-mat-grid`, `art-band-grid`, `art-band-ruler`, `art-layered-text` — stacked gradients, masks and `background-clip: text`
-- the slicer's geometry and the rules that read `--cut`, `--cutline`, `--fill`, `--bl/--br/--bt/--bb`, `--prog`, which `hero-slicer.tsx` writes up to 60×/second
+- `@utility art-mat-grid`, `art-band-grid`, `art-band-ruler`, `art-layered-text`, `art-ghost-film` — stacked gradients, masks, `background-clip: text`, and the slicer's filter-plus-blend tint
+- the rules that read `--cut`, `--cutline`, `--fill`, `--bl/--br/--bt/--bb`, `--prog`, which `hero-slicer.tsx` writes up to 60×/second, and the `.stage.has-cut` / `.stage.is-printing` hooks
 - the FAQ's `@supports (interpolate-size)` / `::details-content` animation
 
-**Do not change the slicer's geometry.** `applyBox()` recreates `.stage`'s aspect-ratio and overflow maths in JS; if the CSS moves, the cut line silently stops matching the image.
+`applyBox()` now measures the rendered photo's `offsetWidth` rather than deriving it from the stage, so layout changes cannot silently misplace the cut line. Keep `.stage` as a class — three rules hang off it. Breakpoint values JS needs live in `lib/breakpoints.ts`.
 
 ## Adding a shadcn component
 
@@ -69,4 +69,4 @@ Only what a class attribute cannot express:
 
 ## After styling changes
 
-`npm run build` is the verification gate — there are no tests. There is also no Tailwind-aware lint rule, so a misspelled utility fails silently; check the rendered page.
+`npm run build` is the verification gate — there are no tests. There is also no Tailwind-aware lint rule, so a misspelled utility fails silently; check the rendered page. If a change seems to have no effect, the dev server is probably serving a cached stylesheet: stop it, `rm -rf .next`, restart.

@@ -68,7 +68,7 @@ export function ProductSheet() {
 
           <div className="grid max-h-[calc(100dvh-40px)] grid-cols-1 overflow-auto overscroll-contain lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden max-lg:max-h-dvh">
             <div
-              className="grid grid-cols-[40px_minmax(0,1fr)] self-start text-on-vitrine [background:linear-gradient(90deg,transparent_39px,var(--vitrine-line)_39px_40px,transparent_40px)_no-repeat,var(--vbg,#080b0f)] [&_.ruler]:border-r-0 lg:content-center lg:self-stretch"
+              className="grid grid-cols-[40px_minmax(0,1fr)] self-start text-on-vitrine [background:linear-gradient(90deg,transparent_39px,var(--vitrine-line)_39px_40px,transparent_40px)_no-repeat,var(--vbg,#080b0f)] lg:content-center lg:self-stretch"
               style={{ "--vbg": product.bg } as React.CSSProperties}
             >
               <Ruler product={product} box={product.sq} />

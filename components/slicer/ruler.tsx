@@ -13,10 +13,13 @@ export function Ruler({
   product,
   box,
   id,
+  className,
 }: {
   product: Product;
   box: Box;
   id?: string;
+  /** The slicer gives it a right border; the product sheet does not. */
+  className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(300);
@@ -51,7 +54,12 @@ export function Ruler({
   const roomAbove = (height * box.top) / 100;
 
   return (
-    <div className="ruler" id={id} ref={ref} aria-hidden="true">
+    <div
+      className={cn("relative overflow-hidden", className)}
+      id={id}
+      ref={ref}
+      aria-hidden="true"
+    >
       {ticks.map((t) => (
         <span
           key={`t-${t.mm}`}

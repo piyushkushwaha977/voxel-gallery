@@ -18,6 +18,7 @@ import { useProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { Ruler } from "./ruler";
 import { cn } from "@/lib/utils";
+import { WIDE_MQ, WIDE_SIZES, SQUARE_SIZES } from "@/lib/breakpoints";
 
 type Mode = "finished" | "printing" | "slicing" | "preview";
 
@@ -170,7 +171,14 @@ export function HeroSlicer() {
 
     const sw = stage.clientWidth || 1;
     const sh = stage.clientHeight || 1;
-    const iw = isWideRef.current ? (sh * 4) / 3 : sw;
+    /*
+     * Measure the photo rather than recomputing what CSS already did. The wide
+     * crops are 1200x896, not a true 4:3, so the old (sh * 4) / 3 put the cut
+     * line about three pixels off the subject's edges; measuring also means a
+     * change to the crop or the layout cannot silently desync this.
+     */
+    const rendered = solidImgRef.current?.offsetWidth ?? 0;
+    const iw = rendered > 0 ? rendered : isWideRef.current ? (sh * 4) / 3 : sw;
     const ox = (sw - iw) / 2;
     const l = ((ox + (b.left / 100) * iw) / sw) * 100;
     const r = ((ox + (b.right / 100) * iw) / sw) * 100;
@@ -246,10 +254,10 @@ export function HeroSlicer() {
     const n = PRODUCTS[(idxRef.current + 1) % PRODUCTS.length];
     const im = new Image();
     if (isWideRef.current) {
-      im.sizes = "(min-width:1280px) 700px, 56vw";
+      im.sizes = WIDE_SIZES;
       im.srcset = wideSrcSet(n);
     } else {
-      im.sizes = "100vw";
+      im.sizes = SQUARE_SIZES;
       im.srcset = sqSrcSet(n);
     }
   }, []);
@@ -519,7 +527,7 @@ export function HeroSlicer() {
   return (
     <>
       <figure
-        className="slicer flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-[0_40px_90px_-50px_var(--shadow)] wide:col-start-2 wide:row-span-2 wide:row-start-1"
+        className="slicer flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-[0_40px_90px_-50px_var(--shadow)] wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:min-h-[clamp(420px,calc(100svh-342px),580px)]"
         id="slicer"
         ref={figureRef}
         style={{ "--vbg": product.bg } as React.CSSProperties}
@@ -544,46 +552,61 @@ export function HeroSlicer() {
           </span>
         </div>
 
-        <div className="slicer-body" ref={bodyRef}>
-          <Ruler product={product} box={box} />
+        <div
+          className="grid grid-cols-[32px_minmax(0,1fr)_46px] bg-[var(--vbg,#070c10)] transition-[background-color] duration-500 sm:grid-cols-[44px_minmax(0,1fr)_58px] wide:min-h-0 wide:flex-auto wide:grid-rows-[minmax(0,1fr)]"
+          ref={bodyRef}
+        >
+          <Ruler
+            product={product}
+            box={box}
+            className="border-r border-vitrine-line"
+          />
 
-          <div className="stage" ref={stageRef}>
+          <div
+            className="stage relative aspect-square overflow-hidden wide:aspect-auto"
+            ref={stageRef}
+          >
             {/* the un-printed remainder, tinted like a slicer preview */}
-            <picture className="ghost">
+            <picture className="ghost absolute inset-0">
               <source
-                media="(min-width:1100px)"
+                media={WIDE_MQ}
                 srcSet={wideSrcSet(product)}
-                sizes="(min-width:1280px) 700px, 56vw"
+                sizes={WIDE_SIZES}
               />
               <img
                 src={sqSrc(product, 560)}
                 srcSet={sqSrcSet(product)}
-                sizes="100vw"
+                sizes={SQUARE_SIZES}
                 width={896}
                 height={896}
                 alt=""
+                className="art-ghost-film absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:[mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
               />
             </picture>
             {/* what has been printed so far, clipped at the cut */}
-            <picture className="solid">
+            <picture className="solid absolute inset-0">
               <source
-                media="(min-width:1100px)"
+                media={WIDE_MQ}
                 srcSet={wideSrcSet(product)}
-                sizes="(min-width:1280px) 700px, 56vw"
+                sizes={WIDE_SIZES}
               />
               <img
                 ref={solidImgRef}
                 src={sqSrc(product, 560)}
                 srcSet={sqSrcSet(product)}
-                sizes="100vw"
+                sizes={SQUARE_SIZES}
                 width={896}
                 height={896}
                 fetchPriority="high"
                 alt={product.alt}
+                className="absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:[mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
               />
             </picture>
             <div className="cutline" aria-hidden="true">
-              <svg className="nozzle" viewBox="0 0 20 18">
+              <svg
+                className="nozzle absolute bottom-[3px] left-0 -ml-2.5 h-[18px] w-5 text-on-vitrine opacity-0"
+                viewBox="0 0 20 18"
+              >
                 <path d="M3 0h14v6H3z" fill="currentColor" />
                 <path d="M6.5 6.5h7L11.6 13H8.4z" fill="currentColor" />
                 <path d="M9 13h2v3H9z" fill="currentColor" />
@@ -592,7 +615,10 @@ export function HeroSlicer() {
           </div>
 
           <div
-            className={dragging ? "layer-slider is-dragging" : "layer-slider"}
+            className={cn(
+              "layer-slider relative cursor-ns-resize touch-none border-l border-vitrine-line select-none focus-visible:shadow-[inset_0_0_0_2px_var(--layer)] focus-visible:outline-none",
+              dragging && "is-dragging",
+            )}
             ref={sliderRef}
             role="slider"
             tabIndex={0}
