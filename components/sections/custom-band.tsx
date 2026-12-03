@@ -211,7 +211,7 @@ function RadioChip({
       />
       <label
         htmlFor={id}
-        className="inline-flex min-h-13 cursor-pointer flex-col justify-center rounded-md border border-band-line px-4 py-2 text-ui transition-[background-color,border-color,color,transform] hover:border-band-ink-2 hover:bg-band active:translate-y-px peer-checked:border-band-ink peer-checked:bg-band-ink peer-checked:text-band peer-checked:[&_small]:text-inherit peer-checked:[&_small]:opacity-70 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus-on-dark"
+        className="inline-flex min-h-13 cursor-pointer flex-col justify-center rounded-md border border-band-line px-4 py-2 text-ui transition-[background-color,border-color,color,transform] peer-not-checked:hover:border-band-ink-2 peer-not-checked:hover:bg-band active:translate-y-px peer-checked:border-band-ink peer-checked:bg-band-ink peer-checked:text-band peer-checked:[&_small]:text-inherit peer-checked:[&_small]:opacity-70 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus-on-dark"
       >
         {label}
         {hint ? (

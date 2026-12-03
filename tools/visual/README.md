@@ -48,6 +48,12 @@ shot moves with scroll position. Everything else should be pixel-identical. If y
 unsure whether a difference is real, run the same code twice and diff those two — that
 is how the current floor was established.
 
+**Full-page shots scroll the page first, slowly.** Every section below the hero
+fades in with a scroll reveal, so a capture that never scrolled them into view shows
+them blank. `settle()` steps half a screen at a time for that reason; don't speed it
+up. Even so, the hero in a full-page shot can show a mid-print state: trust the
+`-01-top` shots for the slicer.
+
 **Screenshots run with reduced motion forced**, so they never exercise the animations.
 `visual:anim` is the one that does, and it is a pass/fail check rather than an image
 comparison.

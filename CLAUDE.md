@@ -29,7 +29,18 @@ Tailwind runs **only** through the `@tailwindcss/turbopack` loader in `next.conf
 - **`components/ui/`** are shadcn primitives and keep shadcn conventions: `cva` variants, `data-slot`, `lucide-react`.
 - The site's own button is `btn()` in `lib/button.ts` (a `cva`), not `components/ui/button.tsx`.
 - Colours come from tokens (`bg-mat`, `text-ink-2`, `border-line`, `bg-vitrine`, `text-band-ink`). Never a raw hex outside the `:root` blocks.
-- `@/lib/utils` re-exports `cn` from the **`cn` package** (not a local clsx + tailwind-merge helper).
+- `@/lib/utils` builds `cn` with the **`cn` package**'s `createCn`, with the site's type steps registered (see trap 1).
+
+### The design system — every value belongs to a scale
+
+The full reference is the `/styling` skill; in short:
+
+- **Type:** name a step — `text-tick micro mini ui body lede title numeral h3 h2 h1`. Each carries its own leading and tracking (display steps also weight), so markup never writes `leading-*`/`tracking-*`. Faces carry their width (`font-display` 106%, `font-mono` 87.5%); never write `font-stretch-*`. Uppercase mono labels are `font-mono text-micro uppercase`.
+- **Spacing:** a 4px grid (no `.5` steps); the only fluid values are `px-gutter`, `gap-column`, `py-section`, `mb-block`, `p-card`. Measures `max-w-measure-short | measure | measure-long`.
+- **Radii by role:** `sm` tags, `md` controls, `lg` cards, `xl` vitrine/estimator/sheet. **Elevation:** `shadow-e1..e4`, theme-aware.
+- **Motion:** `transition-*` defaults to 140ms on `--ease-out`; slower is `duration-240` / `duration-520`.
+- **Controls:** 52px primary, 44px secondary, nothing smaller; every control has hover, `active:translate-y-px`, and the one focus ring.
+- **Per-piece colour:** `--stage-accent` (the hero's current piece, written on `<html>`, cross-fades via `@property`) and `--piece` (a fixed piece, set inline). **The accent tints light and rules, never text, and never a surface larger than a card.**
 
 ### Breakpoints are the design's own, not Tailwind's defaults
 
@@ -48,22 +59,21 @@ Defined in `@theme`; all usage is mobile-first (`min-width`):
 
 JS that must agree with these reads `lib/breakpoints.ts` (`WIDE_PX`, `WIDE_MQ`, `WIDE_SIZES`, `SQUARE_SIZES`) — `useIsWide`, the `<source media>` attributes and the `sizes` strings all come from there. Keep `WIDE_PX` in step with `--breakpoint-wide`; nothing else hard-codes 1100.
 
-### Four traps, each of which has already caused a bug here
+### Traps, each of which has already caused a bug here
 
-1. **`cn()` drops `leading-*` when a later arbitrary `text-[…]` overrides the size.** Write the pair as one token: `text-[0.94rem]/[1.1]`.
+1. **`cn()` must know the type scale.** Out of the box it reads `text-micro` as a colour and drops it when a `text-ink-3` follows. `lib/utils.ts` registers the step names — add any new `--text-*` step there. Separately, it drops `leading-*` when a later arbitrary `text-[…]` overrides the size; write `text-[1rem]/[1.1]` as one token.
 2. **Overlapping `max-*` variants race.** Tailwind does not order two arbitrary variants at different breakpoints predictably, so use mutually exclusive ranges — `max-sm:… sm:max-xl:… xl:…` — not a base rule plus resets.
 3. **`peer-*` compiles to `~` (general sibling), not `+`.** In a list of input+label pairs, wrap each pair in `<span className="contents">` or a later label lights up when an earlier radio is checked. See `RadioChip` in `components/sections/custom-band.tsx`.
-4. **`--text-base` is the fluid body size**, so `text-base` ≠ `1rem`. Where the design means a literal rem, write `text-[1rem]`.
-
-Also: `font-stretch-*` utilities do exist (`font-stretch-108%`), but bare values must be integers — 87.5% needs `font-stretch-[87.5%]`. Font weights are the design's real values (`font-[650]`, `font-[720]`, `font-[780]`); Archivo is variable, so don't round them.
+4. **A hover background on a selectable control must not beat its selected state.** Scope it: `hover:not-aria-pressed:bg-bg-2`, `peer-not-checked:hover:bg-band`.
 
 ### What stays in `app/globals.css`
 
 Tokens (`@theme`, `:root`, both dark blocks), `@layer base`, the global reduced-motion kill-switch, and:
 
 - `@utility wrap` — needs `max(gutter, env(safe-area-inset-*))`
-- `@utility art-mat-grid`, `art-band-grid`, `art-band-ruler`, `art-layered-text`, `art-ghost-film` — stacked gradients, masks, `background-clip: text`, and the slicer's six-function filter plus blend mode
-- `@layer components` — **only** the rules that read custom properties `hero-slicer.tsx` writes up to 60×/second: `--cut` (`.solid`, `.stage::after`), `--cutline`/`--bl`/`--br` (`.cutline`), `--bt`/`--bb`/`--fill` (`.ls-track`, `.ls-fill`, `.ls-thumb`), `--prog` (`.is-auto .thumb`), plus the `.stage.has-cut` / `.stage.is-printing` state hooks
+- `@utility art-mat-grid`, `art-band-grid`, `art-band-ruler`, `art-ghost-film` — stacked gradients and the slicer's six-function filter plus blend mode; `art-vitrine-fade`, `art-scroll-fade`, `art-soft-edge` — the masks
+- `@property --stage-accent`, an at-rule with no class form
+- `@layer components` — **only** the rules that read custom properties `hero-slicer.tsx` writes up to 60×/second: `--cut` (`.solid`, `.stage::after`), `--cutline`/`--bl`/`--br` (`.cutline`), `--bt`/`--bb`/`--fill` (`.ls-track`, `.ls-fill`, `.ls-thumb`), `--prog` (`.is-auto .seg`, the rotation's progress segments), plus the `.stage.has-cut` / `.stage.is-printing` state hooks
 - the FAQ's `@supports (interpolate-size)` / `::details-content` animation
 
 ## Project conventions
@@ -71,6 +81,7 @@ Tokens (`@theme`, `:root`, both dark blocks), `@layer base`, the global reduced-
 - **Dark mode** is `data-theme` on `<html>`, and `dark:` is rewired to it via `@custom-variant dark`. A `.dark` class does nothing.
 - **Icons**: `<Icon name="i-wa" />` from `@/components/icons` renders from one SVG sprite, 20px by default. Containers that need another size use a descendant utility (`[&_svg]:size-[19px]`), which outranks the default. `lucide-react` is only for `components/ui/`.
 - **Animation**: scroll reveals use the shared variants in `@/lib/motion`; the site's own keyframes are `@theme` tokens, so use `animate-hero-in`, `animate-scan`, `animate-pop`, etc. The hero's entrance is CSS, not Framer Motion, because the headline is the LCP element — keep `hero.tsx` a server component.
+- **The hero rotation order is `PRODUCTS` order**, and it is deliberate: the two low-colour pieces (atlas, rescue) are never adjacent. Reorder with that in mind.
 - **The slicer measures, it no longer assumes.** `applyBox()` reads the rendered photo's `offsetWidth` instead of deriving it, so a change to the crop or the layout cannot silently misplace the cut line. (It used to compute `(stageHeight * 4) / 3`, but the wide crops are 1200×896, which put the line ~3px off.) Keep `.stage` as a class: `.stage::after`, `.stage.has-cut` and `.stage.is-printing` hang off it.
 - **No backend.** Likes live in `localStorage` (`hooks/use-likes.ts`); products and prices in `lib/products.ts` are sample data.
 - **`lib/site-config.ts` is the single source of truth** for contact details. The Instagram handle there is a placeholder (contains a hyphen, which Instagram disallows).

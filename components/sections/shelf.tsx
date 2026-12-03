@@ -159,10 +159,10 @@ export function Shelf() {
                 <span className="shrink-0 font-mono text-micro text-ink-3 uppercase">
                   Sort
                 </span>
-                <span className="relative inline-block shrink-0 after:pointer-events-none after:absolute after:top-1/2 after:right-4 after:-mt-1.5 after:size-2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-ink-2 after:content-['']">
+                <span className="relative block w-52 shrink-0 after:pointer-events-none after:absolute after:top-1/2 after:right-4 after:-mt-1.5 after:size-2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-ink-2 after:content-['']">
                   <select
                     id="sort"
-                    className="min-h-11 cursor-pointer appearance-none rounded-md border border-line-2 bg-surface py-0 pr-10 pl-3 font-[inherit] text-ui text-ink transition-[border-color] hover:border-ink"
+                    className="min-h-11 w-full cursor-pointer appearance-none rounded-md border border-line-2 bg-surface py-0 pr-10 pl-3 font-[inherit] text-ui text-ink transition-[border-color] hover:border-ink"
                     value={sort}
                     onChange={(e) => setSort(e.target.value as SortKey)}
                   >

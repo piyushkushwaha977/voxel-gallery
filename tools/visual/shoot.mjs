@@ -68,11 +68,15 @@ async function freezeSlicer(page) {
 
 async function settle(page) {
   await page.evaluate(async () => {
-    const step = window.innerHeight;
+    // Half a screen at a time, slowly enough for every scroll reveal (motion's
+    // whileInView, amount 0.25) to fire and finish, or full-page shots show the
+    // sections below the hero as blank.
+    const step = Math.round(window.innerHeight / 2);
     for (let y = 0; y < document.body.scrollHeight; y += step) {
       window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 150));
     }
+    await new Promise((r) => setTimeout(r, 700));
     window.scrollTo(0, 0);
   });
   await page.waitForLoadState("networkidle").catch(() => {});
