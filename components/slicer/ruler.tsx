@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Box, Product } from "@/lib/products";
+import { cn } from "@/lib/utils";
 
 /**
  * A millimetre scale beside the piece, mapped to where the subject actually sits in
@@ -54,24 +55,27 @@ export function Ruler({
       {ticks.map((t) => (
         <span
           key={`t-${t.mm}`}
-          className={t.major ? "tick major" : "tick"}
+          className={cn("absolute right-0 h-px w-1.5 bg-on-vitrine-3", t.major && "w-3 bg-on-vitrine-2")}
           style={{ top: t.top }}
         />
       ))}
       {ticks
         .filter((t) => t.labelled)
         .map((t) => (
-          <span key={`l-${t.mm}`} className="tick-label" style={{ top: t.top }}>
+          <span key={`l-${t.mm}`} className="absolute right-4 -translate-y-1/2 text-right font-mono text-[0.6rem] font-stretch-75% leading-none text-on-vitrine-2 tabular-nums max-sm:right-2.5 max-sm:text-[0.55rem]" style={{ top: t.top }}>
             {t.mm}
           </span>
         ))}
-      <span className="tick top" style={{ top: `${box.top}%` }} />
       <span
-        className={roomAbove < 30 ? "tick-label top below" : "tick-label top"}
+        className={cn("absolute right-0 h-px w-1.5 bg-on-vitrine-3", "w-full bg-layer opacity-75")}
+        style={{ top: `${box.top}%` }}
+      />
+      <span
+        className={cn("absolute right-4 -translate-y-1/2 text-right font-mono text-[0.6rem] font-stretch-75% leading-none text-on-vitrine-2 tabular-nums max-sm:right-2.5 max-sm:text-[0.55rem]", "right-auto left-1.5 translate-y-[calc(-100%-5px)] text-left font-semibold text-layer max-sm:left-[3px]", roomAbove < 30 && "translate-y-[5px]")}
         style={{ top: `${box.top}%` }}
       >
         {product.h}
-        <small>mm</small>
+        <small className="mt-0.5 block text-[0.85em] font-medium opacity-80">mm</small>
       </span>
     </div>
   );

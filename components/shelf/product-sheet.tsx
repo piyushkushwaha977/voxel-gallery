@@ -19,6 +19,7 @@ import { useProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { Ruler } from "@/components/slicer/ruler";
 import { LikeButton } from "./like-button";
+import { btn } from "@/lib/button";
 
 /**
  * The quick-view sheet. Built on the Radix dialog primitive for the focus trap, Esc
@@ -53,19 +54,25 @@ export function ProductSheet() {
   return (
     <Dialog.Root open onOpenChange={(next) => !next && close()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="sheet-overlay" />
-        <Dialog.Content className="sheet" aria-describedby="sheet-desc">
-          <Dialog.Close className="close-btn" aria-label="Close">
+        <Dialog.Overlay className="fixed inset-0 z-80 bg-[rgba(6,9,7,0.62)] backdrop-blur-[4px] motion-safe:data-[state=open]:animate-fade-in" />
+        <Dialog.Content
+          className="fixed top-1/2 left-1/2 z-81 max-h-[calc(100dvh-40px)] w-[min(1120px,calc(100vw-32px))] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 bg-surface p-0 text-ink shadow-[0_40px_120px_-30px_rgba(0,0,0,0.5)] motion-safe:data-[state=open]:animate-sheet-in max-lg:m-0 max-lg:h-dvh max-lg:max-h-dvh max-lg:w-screen max-lg:rounded-none"
+          aria-describedby="sheet-desc"
+        >
+          <Dialog.Close
+            className="absolute top-[calc(14px+env(safe-area-inset-top,0px))] right-3.5 z-3 grid size-11 cursor-pointer place-items-center rounded-full border border-line-2 bg-surface text-ink hover:border-ink"
+            aria-label="Close"
+          >
             <Icon name="i-close" />
           </Dialog.Close>
 
-          <div className="sheet-grid">
+          <div className="grid max-h-[calc(100dvh-40px)] grid-cols-1 overflow-auto overscroll-contain lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden max-lg:max-h-dvh">
             <div
-              className="sheet-media"
+              className="grid grid-cols-[40px_minmax(0,1fr)] self-start text-on-vitrine [background:linear-gradient(90deg,transparent_39px,var(--vitrine-line)_39px_40px,transparent_40px)_no-repeat,var(--vbg,#080b0f)] [&_.ruler]:border-r-0 lg:content-center lg:self-stretch"
               style={{ "--vbg": product.bg } as React.CSSProperties}
             >
               <Ruler product={product} box={product.sq} />
-              <div className="sheet-stage">
+              <div className="relative aspect-square">
                 <img
                   src={sqSrc(product, 896)}
                   srcSet={sqSrcSet(product)}
@@ -74,26 +81,28 @@ export function ProductSheet() {
                   width={896}
                   height={896}
                 />
-                <span className="sheet-no mono">No. {product.no}</span>
+                <span className="absolute top-4 left-4 font-mono font-stretch-[87.5%] text-[0.68rem] tracking-[0.08em] text-on-vitrine-2 uppercase">No. {product.no}</span>
               </div>
             </div>
 
-            <div className="sheet-body">
-              <div className="sheet-top">
-                <p className="sheet-kind mono">{product.kind}</p>
+            <div className="grid content-start gap-4.5 p-[clamp(20px,3vw,36px)] pb-[calc(clamp(20px,3vw,36px)+env(safe-area-inset-bottom,0px))] lg:max-h-[calc(100dvh-40px)] lg:overflow-auto lg:overscroll-contain">
+              <div className="flex min-h-11 items-center lg:pr-14">
+                <p className="font-mono font-stretch-[87.5%] text-micro tracking-[0.08em] text-ink-3 uppercase">{product.kind}</p>
               </div>
-              <Dialog.Title className="sheet-title">{product.title}</Dialog.Title>
-              <div className="sheet-price">
-                <span className="price">{formatPrice(product.price)}</span>
-                <span className="sheet-incl mono">Includes finish</span>
+              <Dialog.Title className="font-display text-sheet-title leading-[1.02] font-extrabold font-stretch-106% tracking-[-0.04em] text-balance">{product.title}</Dialog.Title>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="font-display leading-none font-[760] font-stretch-110% tracking-[-0.025em] tabular-nums text-[1.9rem]">
+                  {formatPrice(product.price)}
+                </span>
+                <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.04em] text-ink-3 uppercase">Includes finish</span>
               </div>
-              <Dialog.Description className="sheet-desc" id="sheet-desc">
+              <Dialog.Description className="max-w-[52ch] text-ink-2" id="sheet-desc">
                 {product.desc}
               </Dialog.Description>
 
-              <div className="sheet-ctas">
+              <div className="flex flex-wrap gap-2.5">
                 <a
-                  className="btn btn-primary"
+                  className={btn()}
                   href={waLink(ask)}
                   target="_blank"
                   rel="noopener"
@@ -104,11 +113,11 @@ export function ProductSheet() {
                 <LikeButton product={product} variant="plain" />
               </div>
 
-              <div className="sheet-alt">
-                <p className="sheet-alt-label">Prefer Instagram or email?</p>
-                <div className="sheet-alt-row">
+              <div className="grid gap-2">
+                <p className="text-[0.9rem] text-ink-3">Prefer Instagram or email?</p>
+                <div className="flex flex-wrap items-center gap-2.5">
                   <a
-                    className="ig-chip"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-2 px-4 text-[0.94rem] font-semibold text-ink no-underline transition-[border-color] duration-150 hover:border-ink [&_svg]:size-[18px]"
                     href={instagramDmUrl(isTouch)}
                     target="_blank"
                     rel="noopener"
@@ -124,9 +133,9 @@ export function ProductSheet() {
                     <Icon name="i-ig" />
                     Instagram
                   </a>
-                  <span className="email-chip email-chip--sm">
+                  <span className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md border border-dashed border-line-2 pr-1.5 pl-4 font-mono text-[0.8rem] font-stretch-[87.5%] tracking-[0.01em]">
                     <a
-                      className="email-text"
+                      className="inline-block overflow-hidden leading-10 text-ellipsis whitespace-nowrap no-underline"
                       ref={emailRef}
                       href={`mailto:${CONTACT.email}`}
                     >
@@ -134,50 +143,57 @@ export function ProductSheet() {
                     </a>
                     <button
                       type="button"
-                      className="copy-btn"
+                      className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-bg-2 px-3 font-body text-[0.86rem] font-semibold hover:bg-line"
                       onClick={() => void copy(CONTACT.email, emailRef.current)}
                     >
                       Copy
                     </button>
                   </span>
                 </div>
-                <p className="sheet-alt-note" id="sheet-ig-note">
+                <p className="max-w-[46ch] text-[0.82rem] text-ink-3" id="sheet-ig-note">
                   Instagram can&apos;t fill in a message, so the button copies yours.
                   Just paste it in the chat.
                 </p>
               </div>
 
-              <dl className="specs">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] border-t border-line">
                 {specs.map(([term, value]) => (
                   <div key={term} style={{ display: "contents" }}>
-                    <dt>{term}</dt>
-                    <dd>{value}</dd>
+                    <dt className="flex items-center border-b border-dashed border-line-2 py-2.5 pr-5 font-mono font-stretch-[87.5%] text-micro tracking-[0.07em] text-ink-3 uppercase">
+                      {term}
+                    </dt>
+                    <dd className="border-b border-dashed border-line-2 py-2.5 text-[0.95rem] tabular-nums">
+                      {value}
+                    </dd>
                   </div>
                 ))}
               </dl>
 
-              <ul className="card-tags">
+              <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                 {product.tags.map((t) => (
-                  <li key={t} className="tag">
+                  <li
+                    key={t}
+                    className="rounded-[4px] border border-line-2 px-2 py-[5px] font-mono font-stretch-[87.5%] text-[0.64rem] tracking-[0.05em] text-ink-2 uppercase"
+                  >
                     {tagLabel(t)}
                   </li>
                 ))}
               </ul>
 
-              <div className="sheet-nav">
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-3.5">
                 <button
-                  className="btn btn-ghost btn-sm"
+                  className={btn({ variant: "ghost", size: "sm" })}
                   type="button"
                   onClick={() => step(-1)}
                 >
                   <Icon name="i-arrow" style={{ transform: "scaleX(-1)" }} />
                   Previous
                 </button>
-                <span className="sheet-pos mono">
+                <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.04em] text-ink-3">
                   {position} / {PRODUCTS.length}
                 </span>
                 <button
-                  className="btn btn-ghost btn-sm"
+                  className={btn({ variant: "ghost", size: "sm" })}
                   type="button"
                   onClick={() => step(1)}
                 >

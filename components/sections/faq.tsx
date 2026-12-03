@@ -39,29 +39,34 @@ const MAKER_SPECS = [
 
 export function Faq() {
   return (
-    <section className="section section--alt" id="faq" aria-labelledby="faq-title">
-      <div className="wrap faq-grid">
+    <section className="py-[clamp(64px,8vw,120px)] border-y border-line bg-bg-2" id="faq" aria-labelledby="faq-title">
+      <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-x-16">
         <motion.div
           variants={reveal}
           initial="hidden"
           whileInView="shown"
           viewport={revealViewport}
         >
-          <p className="eyebrow">Questions</p>
-          <h2 className="h2" id="faq-title">
+          <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">Questions</p>
+          <h2 className="mt-3 font-display text-h2 leading-[1.02] font-[780] font-stretch-106% tracking-[-0.04em] text-balance" id="faq-title">
             Good to know before you order.
           </h2>
-          <aside className="maker" aria-label="About the maker">
-            <p className="maker-title">One maker, one desk.</p>
-            <p>
+          <aside
+            className="mt-7 grid gap-3.5 rounded-lg border border-line bg-surface p-6"
+            aria-label="About the maker"
+          >
+            <p className="font-display text-title font-[720] font-stretch-104% tracking-[-0.025em]">One maker, one desk.</p>
+            <p className="text-ink-2">
               I design, print and finish every piece myself. If a print comes out
               wrong, I print it again before it ever reaches you.
             </p>
-            <dl className="maker-specs">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4.5 gap-y-2.5 border-t border-dashed border-line-2 pt-4">
               {MAKER_SPECS.map(([term, value]) => (
                 <div key={term} style={{ display: "contents" }}>
-                  <dt>{term}</dt>
-                  <dd>{value}</dd>
+                  <dt className="pt-[3px] font-mono text-micro font-stretch-[87.5%] tracking-[0.07em] text-ink-3 uppercase">
+                    {term}
+                  </dt>
+                  <dd className="text-[0.95rem]">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -82,12 +87,19 @@ export function Faq() {
             item, so React never rewrites it and the panels stay uncontrolled.
           */}
           {QA.map((item, i) => (
-            <details className="qa" key={item.q} open={i === 0}>
-              <summary>
+            <details
+              className="group qa border-t border-line last:border-b"
+              key={item.q}
+              open={i === 0}
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-lede leading-[1.35] font-semibold tracking-[-0.01em] hover:text-mat-ink [&::-webkit-details-marker]:hidden">
                 {item.q}
-                <span className="pm" aria-hidden="true" />
+                <span
+                  className="relative size-3.5 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:-mt-px before:h-0.5 before:bg-current after:absolute after:inset-x-0 after:top-1/2 after:-mt-px after:h-0.5 after:rotate-90 after:bg-current after:transition-transform after:duration-200 group-open:after:rotate-0"
+                  aria-hidden="true"
+                />
               </summary>
-              <div className="qa-body">
+              <div className="max-w-[62ch] pb-5.5 text-ink-2">
                 <p>{item.a}</p>
               </div>
             </details>

@@ -15,19 +15,24 @@ import {
 } from "@/lib/estimator";
 import { reveal, revealViewport } from "@/lib/motion";
 import { Icon } from "@/components/icons";
+import { btn } from "@/lib/button";
 
 /** A steel rule across the top of the band, numbered every 5 cm. */
 function BandRuler() {
   const marks = [];
   for (let cm = 0; cm <= 100; cm += 5) {
     marks.push(
-      <span key={cm} style={{ left: `${(cm / 5) * 140 - 1}px` }}>
+      <span
+          key={cm}
+          className="absolute top-[5px] translate-x-1 font-mono text-[0.58rem] font-stretch-75% text-band-ink-2"
+          style={{ left: `${(cm / 5) * 140 - 1}px` }}
+        >
         {cm}
       </span>,
     );
   }
   return (
-    <div className="band-ruler" aria-hidden="true">
+    <div className="art-band-ruler relative h-7 overflow-hidden border-b border-band-line bg-band" aria-hidden="true">
       {marks}
     </div>
   );
@@ -38,42 +43,42 @@ export function CustomBand() {
   const result = estimate(sel);
 
   return (
-    <section className="band" id="custom" aria-labelledby="custom-title">
+    <section className="art-band-grid relative bg-band text-band-ink" id="custom" aria-labelledby="custom-title">
       <BandRuler />
-      <div className="wrap band-inner">
+      <div className="wrap grid gap-10 py-[clamp(56px,7vw,104px)] xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-x-16">
         <motion.div
-          className="band-copy"
+          className="grid content-start gap-5"
           variants={reveal}
           initial="hidden"
           whileInView="shown"
           viewport={revealViewport}
         >
-          <p className="eyebrow">Custom builds</p>
-          <h2 className="h2" id="custom-title">
+          <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-band-accent uppercase">Custom builds</p>
+          <h2 className="mt-3 font-display text-h2 leading-[1.02] font-[780] font-stretch-106% tracking-[-0.04em] text-balance" id="custom-title">
             Have a character in mind?
           </h2>
-          <p className="band-lede">
+          <p className="max-w-[40ch] text-lede text-band-ink-2 text-pretty">
             Send a screenshot, a sketch or a 3D file. I&apos;ll reply with a price, a
             size and a ready date, usually the same day.
           </p>
-          <ul className="send-list">
-            <li>
-              <span className="k">Photo</span>
+          <ul className="mt-1.5 grid list-none gap-3 border-t border-band-line p-0 pt-5">
+            <li className="grid grid-cols-[4.6em_minmax(0,1fr)] items-baseline gap-3.5">
+              <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.08em] text-band-accent uppercase">Photo</span>
               <span>A clear front and side view helps the most.</span>
             </li>
-            <li>
-              <span className="k">Size</span>
+            <li className="grid grid-cols-[4.6em_minmax(0,1fr)] items-baseline gap-3.5">
+              <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.08em] text-band-accent uppercase">Size</span>
               <span>Tell me the height you want, in centimetres.</span>
             </li>
-            <li>
-              <span className="k">File</span>
+            <li className="grid grid-cols-[4.6em_minmax(0,1fr)] items-baseline gap-3.5">
+              <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.08em] text-band-accent uppercase">File</span>
               <span>STL, 3MF and OBJ files all work.</span>
             </li>
           </ul>
         </motion.div>
 
         <motion.form
-          className="est"
+          className="grid min-w-0 gap-5.5 rounded-[14px] border border-band-line bg-band-2 p-[clamp(20px,3vw,32px)] shadow-[0_30px_70px_-40px_rgba(0,0,0,0.6)]"
           aria-labelledby="est-title"
           onSubmit={(e) => e.preventDefault()}
           variants={reveal}
@@ -81,16 +86,16 @@ export function CustomBand() {
           whileInView="shown"
           viewport={revealViewport}
         >
-          <div className="est-head">
-            <h3 className="est-title" id="est-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h3 className="font-display text-title font-[720] font-stretch-104% tracking-[-0.025em]" id="est-title">
               Get a rough price
             </h3>
-            <span className="mono est-tag">Updates as you choose</span>
+            <span className="font-mono font-stretch-[87.5%] text-micro tracking-[0.04em] text-band-ink-2 uppercase">Updates as you choose</span>
           </div>
 
-          <fieldset className="seg">
-            <legend>What is it?</legend>
-            <div className="seg-opts">
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-2.5 p-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-band-ink-2 uppercase">What is it?</legend>
+            <div className="relative flex flex-wrap gap-2">
               {EST_TYPE_OPTIONS.map((o) => (
                 <RadioChip
                   key={o.value}
@@ -104,9 +109,9 @@ export function CustomBand() {
             </div>
           </fieldset>
 
-          <fieldset className="seg">
-            <legend>Size</legend>
-            <div className="seg-opts">
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-2.5 p-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-band-ink-2 uppercase">Size</legend>
+            <div className="relative flex flex-wrap gap-2">
               {EST_SIZE_OPTIONS.map((o) => (
                 <RadioChip
                   key={o.value}
@@ -121,9 +126,9 @@ export function CustomBand() {
             </div>
           </fieldset>
 
-          <fieldset className="seg">
-            <legend>Finish</legend>
-            <div className="seg-opts">
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-2.5 p-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-band-ink-2 uppercase">Finish</legend>
+            <div className="relative flex flex-wrap gap-2">
               {EST_FINISH_OPTIONS.map((o) => (
                 <RadioChip
                   key={o.value}
@@ -140,19 +145,19 @@ export function CustomBand() {
             </div>
           </fieldset>
 
-          <div className="est-out">
-            <p className="est-label" id="est-label">
+          <div className="grid gap-2 border-t border-dashed border-band-line pt-5">
+            <p className="font-mono font-stretch-[87.5%] text-micro tracking-[0.08em] text-band-ink-2 uppercase" id="est-label">
               Likely price
             </p>
-            <output className="est-price" aria-labelledby="est-label">
+            <output className="font-display text-price leading-none font-extrabold font-stretch-112% tracking-[-0.04em] tabular-nums" aria-labelledby="est-label">
               {result.priceRange}
             </output>
-            <p className="est-days">{result.daysLabel}</p>
+            <p className="text-band-ink-2">{result.daysLabel}</p>
           </div>
 
-          <div className="est-actions">
+          <div className="flex flex-wrap items-center gap-3">
             <a
-              className="btn btn-cta"
+              className={btn({ variant: "cta" })}
               href={result.waHref}
               target="_blank"
               rel="noopener"
@@ -162,7 +167,7 @@ export function CustomBand() {
             </a>
           </div>
 
-          <p className="est-fine">The final price comes after I see your reference.</p>
+          <p className="text-[0.86rem] text-band-ink-2">The final price comes after I see your reference.</p>
         </motion.form>
       </div>
     </section>
@@ -186,18 +191,32 @@ function RadioChip({
   onChange: () => void;
 }) {
   return (
-    <>
+    /*
+     * The span is display:contents so the flex row still lays out the input and
+     * label directly, but it scopes the sibling combinator: Tailwind's peer-*
+     * compiles to `~`, so without this wrapper a later chip would light up when an
+     * earlier radio in the same fieldset was checked.
+     */
+    <span className="contents">
       <input
         type="radio"
         name={name}
         id={id}
         checked={checked}
         onChange={onChange}
+        className="peer absolute top-0 left-0 m-0 size-px opacity-0"
       />
-      <label htmlFor={id}>
+      <label
+        htmlFor={id}
+        className="inline-flex min-h-12.5 cursor-pointer flex-col justify-center rounded-md border border-band-line px-3.5 py-1.5 text-[0.95rem] leading-[1.2] transition-[background-color,border-color,color] duration-150 hover:border-band-ink-2 peer-checked:border-band-ink peer-checked:bg-band-ink peer-checked:text-band peer-checked:[&_small]:text-inherit peer-checked:[&_small]:opacity-70 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-band-accent"
+      >
         {label}
-        {hint ? <small>{hint}</small> : null}
+        {hint ? (
+          <small className="mt-[3px] font-mono text-[0.62rem] font-stretch-[87.5%] tracking-[0.04em] text-band-ink-2 uppercase">
+            {hint}
+          </small>
+        ) : null}
       </label>
-    </>
+    </span>
   );
 }

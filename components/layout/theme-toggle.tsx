@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const reduced = usePrefersReducedMotion();
-  /* The resolved theme is only known on the client, so the icon settles after hydration. */
+  /* The resolved theme is only known on the client, so the label settles after hydration. */
   const hydrated = useIsHydrated();
 
   const dark = hydrated && resolvedTheme === "dark";
@@ -15,7 +15,7 @@ export function ThemeToggle() {
 
   return (
     <button
-      className={dark ? "theme-btn is-dark" : "theme-btn"}
+      className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line-2 bg-transparent p-0 text-ink transition-[border-color,background-color] duration-150 hover:border-ink hover:bg-bg-2 max-xs:size-10.5"
       type="button"
       aria-label={label}
       title={label}
@@ -34,8 +34,10 @@ export function ThemeToggle() {
         }
       }}
     >
-      <Icon name="i-moon" className="t-moon" />
-      <Icon name="i-sun" className="t-sun" />
+      {/* Which icon shows follows data-theme through the dark: variant, so it is
+          already correct on the first paint rather than waiting for hydration. */}
+      <Icon name="i-moon" className="size-5 dark:hidden" />
+      <Icon name="i-sun" className="hidden size-5 dark:block" />
     </button>
   );
 }
