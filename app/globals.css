@@ -34,18 +34,14 @@
   --color-band-2: var(--band-2);
   --color-band-ink: var(--band-ink);
   --color-band-ink-2: var(--band-ink-2);
-  --color-band-accent: var(--band-accent);
+  --color-brass-2: var(--brass-2);
+  --color-focus-on-dark: var(--focus-on-dark);
   --color-cta: var(--cta);
 
   /* product vitrines */
   --color-vitrine: var(--vitrine);
   --color-on-vitrine: var(--on-vitrine);
   --color-on-vitrine-2: var(--on-vitrine-2);
-  --color-layer: var(--layer);
-
-  /* Fonts are deliberately not re-declared here: --font-display / --font-body /
-     --font-mono are defined in :root below and consumed by the component classes.
-     Mapping them through @theme under the same names would be self-referential. */
 
   /* shadcn contract, aliased onto the Voxel palette */
   --color-background: var(--background);
@@ -83,14 +79,25 @@
   --color-vitrine-line-2: var(--vitrine-line-2);
   --color-vitrine-glass: var(--vitrine-glass);
   --color-on-vitrine-3: var(--on-vitrine-3);
-  --color-layer-glow: var(--layer-glow);
   --color-layerline: var(--layerline);
-  --color-ok: var(--ok);
+  --color-scrim: var(--scrim);
+  --color-stage-accent: var(--stage-accent);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  /* Radii: one ladder off --radius, used by role. sm tags · md controls · lg cards ·
+     xl the large surfaces (vitrine, estimator, product sheet). */
+  --radius-sm: calc(var(--radius) * 0.4); /*  4px */
+  --radius-md: calc(var(--radius) * 0.8); /*  8px */
+  --radius-lg: var(--radius); /* 10px */
+  --radius-xl: calc(var(--radius) * 1.6); /* 16px */
+
+  /* Elevation: one formula, 0 y 2.5y -1.25y, y doubling. All four read --shadow, so
+     they follow the theme. e1 lift on hover · e2 resting card · e3 hovered card and
+     the vitrine · e4 overlays (sheet, estimator panel). */
+  --shadow-e1: 0 6px 15px -8px var(--shadow);
+  --shadow-e2: 0 12px 30px -15px var(--shadow);
+  --shadow-e3: 0 24px 60px -30px var(--shadow);
+  --shadow-e4: 0 48px 120px -60px var(--shadow);
+
 }
 
 /*
@@ -111,30 +118,107 @@
   --breakpoint-xl: 64rem; /* 1024 — shelf goes to three columns */
   --breakpoint-wide: 68.75rem; /* 1100 — hero/slicer wide crop */
 
-  /* Both faces carry a wdth axis; the design sets them apart with font-stretch. */
-  /* Fluid type scale, by role. */
-  --text-micro: 0.72rem;
-  --text-mini: 0.84rem;
-  --text-base: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
-  --text-lede: clamp(1.1rem, 1.04rem + 0.3vw, 1.28rem);
-  --text-title: clamp(1.3rem, 1.16rem + 0.6vw, 1.6rem);
-  --text-h2: clamp(1.95rem, 1.35rem + 2.5vw, 3.3rem);
-  --text-h1: clamp(2.15rem, 1rem + 5.2vw, 5.1rem);
-  --text-price: clamp(2rem, 1.4rem + 2.4vw, 3.1rem);
-  --text-sheet-title: clamp(1.9rem, 1.4rem + 1.6vw, 2.7rem);
+  /*
+   * Faces. Archivo and Martian Mono both carry a wdth axis, and the design sets them
+   * apart by width: display slightly wide, mono slightly narrow. The width rides on
+   * the face, so `font-mono` and `font-display` set it and markup never repeats it.
+   */
+  --font-display: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-display--font-variation-settings: "wdth" 106;
+  --font-body: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-body--font-variation-settings: normal;
+  --font-mono: var(--font-martian-mono), ui-monospace, "SFMono-Regular", Menlo,
+    Consolas, monospace;
+  --font-mono--font-variation-settings: "wdth" 87.5;
 
-  /* Page gutter and the hero's column gap. */
-  --spacing-gutter: clamp(16px, 4vw, 40px);
-  --spacing-hero: clamp(24px, 3vw, 44px);
+  /*
+   * Type: eleven steps, each carrying its own leading and tracking (and, for display
+   * steps, weight), so markup names a step and never hand-writes leading-* or
+   * tracking-*. Every fluid step runs on one formula locked to 360 -> 1280px, so the
+   * ladder keeps its proportions at every width:
+   *   slope = (max - min) / 920px,  intercept = min - slope * 360px
+   *
+   * Tracking: the display ramp tightens with size. Mono goes the other way, more
+   * tracking at smaller sizes; uppercase mono labels are text-micro, which carries
+   * the one uppercase value.
+   */
+  --text-tick: 0.625rem; /* 10px  ruler numerals */
+  --text-tick--line-height: 1;
+  --text-tick--letter-spacing: 0.06em;
+  --text-micro: 0.6875rem; /* 11px  uppercase mono labels */
+  --text-micro--line-height: 1.3;
+  --text-micro--letter-spacing: 0.1em;
+  --text-mini: 0.8125rem; /* 13px  captions, notes, footer */
+  --text-mini--line-height: 1.45;
+  --text-ui: 0.9375rem; /* 15px  chips, nav, small buttons, spec values */
+  --text-ui--line-height: 1.45;
+  --text-body: clamp(1rem, 0.9755rem + 0.1087vw, 1.0625rem);
+  --text-body--line-height: 1.55;
+  --text-lede: clamp(1.125rem, 1.0516rem + 0.3261vw, 1.3125rem);
+  --text-lede--line-height: 1.45;
+  --text-lede--letter-spacing: -0.01em;
+  --text-title: clamp(1.25rem, 1.1522rem + 0.4348vw, 1.5rem);
+  --text-title--line-height: 1.16;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 680;
+  --text-numeral: clamp(1.375rem, 1.2772rem + 0.4348vw, 1.625rem);
+  --text-numeral--line-height: 1;
+  --text-numeral--letter-spacing: -0.02em;
+  --text-numeral--font-weight: 780;
+  --text-h3: clamp(1.75rem, 1.4565rem + 1.3043vw, 2.5rem);
+  --text-h3--line-height: 1.04;
+  --text-h3--letter-spacing: -0.03em;
+  --text-h3--font-weight: 780;
+  --text-h2: clamp(1.9375rem, 1.4239rem + 2.2826vw, 3.25rem);
+  --text-h2--line-height: 1.04;
+  --text-h2--letter-spacing: -0.04em;
+  --text-h2--font-weight: 780;
+  --text-h1: clamp(2.25rem, 1.1739rem + 4.7826vw, 5rem);
+  --text-h1--line-height: 0.96;
+  --text-h1--letter-spacing: -0.045em;
+  --text-h1--font-weight: 780;
+
+  /* For mono that is not an uppercase label: numbers and mixed case. */
+  --tracking-mini: 0.04em;
+  --tracking-chip: 0.02em;
+
+  /*
+   * Spacing is a 4px grid: Tailwind's own steps 1 2 3 4 5 6 8 10 12 16 20 24 30, no
+   * half-steps. The five fluid values below are the only clamps on the page, on the
+   * same 360 -> 1280 formula as the type.
+   */
+  --spacing-gutter: clamp(16px, 6.61px + 2.61vw, 40px); /* page gutter */
+  --spacing-column: clamp(24px, 16.17px + 2.17vw, 44px); /* major column gap */
+  --spacing-section: clamp(64px, 42.09px + 6.09vw, 120px); /* section padding */
+  --spacing-block: clamp(24px, 19.3px + 1.3vw, 36px); /* heading -> content */
+  --spacing-card: clamp(20px, 13.74px + 1.74vw, 36px); /* card / panel padding */
+
+  /* Three reading measures. */
+  --container-measure-short: 34ch;
+  --container-measure: 46ch;
+  --container-measure-long: 62ch;
+
+  /*
+   * Motion: three durations, three curves. Every transition-* utility defaults to
+   * 140ms on --ease-out, so nothing falls through to the browser's `ease`; slower
+   * things say duration-240 or duration-520.
+   *   140 colour, border, opacity, press · 240 transform, reveal, panel · 520 the
+   *   accent cross-fade and image scale
+   */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* enters and responds */
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1); /* leaves and returns */
+  --ease-pop: cubic-bezier(0.2, 1.6, 0.4, 1); /* the like overshoot only */
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Animations, so animate-* utilities exist for the site's own keyframes. */
-  --animate-hero-in: hero-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-hero-in: hero-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-blink: blink 1s steps(2, start) infinite;
-  --animate-nozzle: nozzle 0.62s ease-in-out infinite alternate;
-  --animate-scan: scan 1.2s cubic-bezier(0.45, 0, 0.2, 1) both;
-  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
-  --animate-sheet-in: sheetIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-fade-in: fadeIn 0.2s ease-out;
+  --animate-nozzle: nozzle 0.62s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+  --animate-scan: scan 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-pop: pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  --animate-sheet-in: sheetIn 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fadeIn 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   @keyframes hero-in {
     from {
@@ -208,11 +292,11 @@
   --surface: #f2f4ef;
   --ink: #111511;
   --ink-2: #414841;
-  --ink-3: #5a6259;
+  --ink-3: #4e564d;
   --line: rgba(17, 21, 17, 0.13);
   --line-2: rgba(17, 21, 17, 0.24);
-  --grid: rgba(17, 21, 17, 0.045);
-  --grid-major: rgba(17, 21, 17, 0.08);
+  --grid: rgba(17, 21, 17, 0.075);
+  --grid-major: rgba(17, 21, 17, 0.14);
   --mat: #1c5a42;
   --mat-hover: #154a35;
   --on-mat: #f1f5ef;
@@ -229,7 +313,10 @@
   --band-line: rgba(236, 242, 235, 0.17);
   --band-grid: rgba(236, 242, 235, 0.055);
   --band-major: rgba(226, 189, 114, 0.19);
-  --band-accent: #e2bd72;
+  /* measurement ink on dark surfaces (the band, the sheet's ruler) */
+  --brass-2: #e2bd72;
+  /* a focus ring that shows on the green band, where --focus does not */
+  --focus-on-dark: #7be3b3;
   --cta: #4cc38f;
   --cta-hover: #62d3a0;
   --on-cta: #06110b;
@@ -241,28 +328,12 @@
   --vitrine-glass: rgba(8, 11, 15, 0.62);
   --on-vitrine: #e6ebe5;
   --on-vitrine-2: #9aa39a;
-  --on-vitrine-3: #5e675f;
-  --layer: #e9b85a;
-  --layer-glow: rgba(233, 184, 90, 0.55);
+  --on-vitrine-3: #6e786f;
   --layerline: rgba(0, 0, 0, 0.55);
-  --ok: #4cc38f;
+  /* behind the product sheet; the same in both themes */
+  --scrim: rgba(6, 9, 7, 0.62);
 
-  --font-display: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  --font-body: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  --font-mono: var(--font-martian-mono), ui-monospace, "SFMono-Regular", Menlo,
-    Consolas, monospace;
-
-  --step--2: 0.72rem;
-  --step--1: 0.84rem;
-  --step-0: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
-  --step-1: clamp(1.1rem, 1.04rem + 0.3vw, 1.28rem);
-  --step-2: clamp(1.3rem, 1.16rem + 0.6vw, 1.6rem);
-  --step-3: clamp(1.95rem, 1.35rem + 2.5vw, 3.3rem);
-  --h1: clamp(2.15rem, 1rem + 5.2vw, 5.1rem);
-
-  --gutter: clamp(16px, 4vw, 40px);
   --radius: 10px;
-  --hero-gap: clamp(24px, 3vw, 44px);
   color-scheme: light;
 
   /* shadcn tokens, pointed at the palette above */
@@ -290,16 +361,16 @@
    runs (and no-JS), the attribute covers an explicit choice. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b100d;
-    --bg-2: #0f1612;
-    --surface: #121a15;
+    --bg: #101712;
+    --bg-2: #16201a;
+    --surface: #1a241e;
     --ink: #e4eae3;
     --ink-2: #aeb7ad;
     --ink-3: #8c968b;
     --line: rgba(228, 234, 227, 0.12);
     --line-2: rgba(228, 234, 227, 0.22);
-    --grid: rgba(228, 234, 227, 0.03);
-    --grid-major: rgba(228, 234, 227, 0.055);
+    --grid: rgba(228, 234, 227, 0.05);
+    --grid-major: rgba(228, 234, 227, 0.09);
     --mat: #45c08a;
     --mat-hover: #5ad09b;
     --on-mat: #06110b;
@@ -307,7 +378,7 @@
     --brass: #d9ae5c;
     --focus: #7be3b3;
     --like: #ff6b55;
-    --shadow: rgba(0, 0, 0, 0.6);
+    --shadow: rgba(0, 0, 0, 0.75);
     --band: #10281f;
     --band-2: #163428;
     --band-ink: #e4ece5;
@@ -321,16 +392,16 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b100d;
-  --bg-2: #0f1612;
-  --surface: #121a15;
+  --bg: #101712;
+  --bg-2: #16201a;
+  --surface: #1a241e;
   --ink: #e4eae3;
   --ink-2: #aeb7ad;
   --ink-3: #8c968b;
   --line: rgba(228, 234, 227, 0.12);
   --line-2: rgba(228, 234, 227, 0.22);
-  --grid: rgba(228, 234, 227, 0.03);
-  --grid-major: rgba(228, 234, 227, 0.055);
+  --grid: rgba(228, 234, 227, 0.05);
+  --grid-major: rgba(228, 234, 227, 0.09);
   --mat: #45c08a;
   --mat-hover: #5ad09b;
   --on-mat: #06110b;
@@ -338,7 +409,7 @@
   --brass: #d9ae5c;
   --focus: #7be3b3;
   --like: #ff6b55;
-  --shadow: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.75);
   --band: #10281f;
   --band-2: #163428;
   --band-ink: #e4ece5;
@@ -358,8 +429,8 @@
 @utility wrap {
   max-width: 1280px;
   margin-inline: auto;
-  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
-  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--spacing-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--spacing-gutter), env(safe-area-inset-right, 0px));
 }
 
 /* The band's cutting-mat grid and the steel rule across its top: stacked gradients
@@ -377,7 +448,8 @@
   background-position: -1px 27px;
 }
 
-/* 28px minor ticks, numbered every 140px (5 cm). The 140 is mirrored in BandRuler. */
+/* 28px to the centimetre: a tick every cm, a long tick every 5 cm (140px). BandRuler
+   numbers every 10 cm on the same 28px pitch. */
 @utility art-band-ruler {
   background-image: repeating-linear-gradient(
       90deg,
@@ -394,8 +466,9 @@
     -1px 100%;
 }
 
-/* The hero's cutting-mat grid: four stacked gradients on ::before, faded out before
-   the spool strip. Too much geometry for a readable utility string. */
+/* The hero's cutting-mat grid: four stacked gradients on ::before, strongest behind
+   the headline, where it reads as graph paper, and gone before the plate strip. Too
+   much geometry for a readable utility string. */
 @utility art-mat-grid {
   &::before {
     content: "";
@@ -413,28 +486,8 @@
       24px 24px,
       24px 24px;
     background-position: -1px -1px;
-    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    mask-image: linear-gradient(to bottom, #000 0 38%, transparent 86%);
   }
-}
-
-/* The headline printed in layers: a two-tone gradient clipped to the glyphs, then
-   masked into horizontal stripes. */
-@utility art-layered-text {
-  display: inline-block;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-  color: transparent;
-  background-image: linear-gradient(
-    to bottom,
-    var(--ink) 0 56%,
-    var(--mat-ink) 56% 100%
-  );
-  background-clip: text;
-  mask-image: repeating-linear-gradient(
-    to bottom,
-    #000 0 0.058em,
-    transparent 0.058em 0.086em
-  );
 }
 
 /* The un-printed remainder of the piece, tinted to read as a slicer preview:
@@ -445,9 +498,39 @@
   mix-blend-mode: lighten;
 }
 
+/* The wide slicer photo's soft left and right edges, so the 4:3 crop melts into
+   the vitrine instead of ending in a hard line. */
+@utility art-vitrine-fade {
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+
+/* A soft, round edge, so a photo with its own backdrop dissolves into the vitrine. */
+@utility art-soft-edge {
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+/* A horizontally scrolling row that fades out at its right edge, to say "more". */
+@utility art-scroll-fade {
+  mask-image: linear-gradient(to right, #000 85%, transparent);
+}
+
+/*
+ * The current piece's colour. The hero slicer writes it on <html> as the rotation
+ * turns, so everything that echoes the piece (the glow, the cut line, the progress,
+ * the closing wordmark) changes together. Registered as a <color> so the change
+ * cross-fades rather than snapping; the reduced-motion kill switch makes it instant.
+ * The initial value is the first piece's, so the server render already matches.
+ */
+@property --stage-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2762b;
+}
+
 /* ---------- base ---------- */
 @layer base {
   html {
+    transition: --stage-accent 520ms var(--ease-out);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-padding-top: env(safe-area-inset-top, 0px);
@@ -462,9 +545,8 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: var(--step-0);
+    font-size: var(--text-body);
     line-height: 1.55;
-    font-stretch: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -522,9 +604,12 @@
  */
 @layer components {
 
-  /* Driven by --prog, which hero-slicer.tsx writes each frame; no utility can
-     express a value that changes 60 times a second. */
-  .is-auto .thumb[aria-pressed="true"]::after {
+  /* The rotation's progress: the current segment fills with --prog, which
+     hero-slicer.tsx writes each frame. Paused, it simply shows full. */
+  .seg[data-current] > i {
+    width: 100%;
+  }
+  .is-auto .seg[data-current] > i {
     width: calc(var(--prog, 0) * 100%);
   }
 
@@ -553,10 +638,10 @@
     right: calc(var(--br, 10%) - 3%);
     height: 2px;
     margin-top: -1px;
-    background: var(--layer);
-    box-shadow: 0 0 14px 2px var(--layer-glow);
+    background: var(--stage-accent);
+    box-shadow: 0 0 12px 1px color-mix(in srgb, var(--stage-accent) 55%, transparent);
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity 140ms var(--ease-out);
     pointer-events: none;
   }
   .stage.has-cut .cutline {
@@ -564,7 +649,7 @@
   }
   .stage.is-printing .nozzle {
     opacity: 1;
-    animation: nozzle 0.62s ease-in-out infinite alternate;
+    animation: var(--animate-nozzle);
   }
   .ls-track {
     position: absolute;
@@ -583,7 +668,11 @@
     right: 0;
     bottom: 0;
     height: var(--fill, 100%);
-    background: linear-gradient(to top, var(--ok), var(--layer));
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--stage-accent) 35%, transparent),
+      var(--stage-accent)
+    );
   }
   .ls-thumb {
     position: absolute;
@@ -599,7 +688,7 @@
       0 0 0 3px var(--vitrine-glass);
     display: grid;
     place-items: center;
-    transition: transform 0.15s;
+    transition: transform 140ms var(--ease-out);
   }
   .ls-thumb::before {
     content: "";
@@ -633,8 +722,8 @@
         height: 0;
         overflow: hidden;
         transition:
-          height 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
-          content-visibility 0.26s allow-discrete;
+          height 240ms var(--ease-out),
+          content-visibility 240ms allow-discrete;
       }
       .qa[open]::details-content {
         height: auto;

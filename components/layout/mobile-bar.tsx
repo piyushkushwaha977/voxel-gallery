@@ -47,7 +47,7 @@ export function MobileBar() {
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 flex translate-y-[110%] gap-2.5 border-t border-line bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] backdrop-blur-[12px] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] nav:hidden",
+        "fixed inset-x-0 bottom-0 z-40 flex translate-y-[110%] gap-3 border-t border-line bg-bg/94 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] backdrop-blur-md transition-transform duration-240 nav:hidden",
         on && "translate-y-0",
       )}
       inert={!on}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Product } from "@/lib/products";
 import { formatNumber } from "@/lib/format";
 import { useLikes } from "@/hooks/use-likes";
@@ -16,9 +16,9 @@ import { cn } from "@/lib/utils";
 /* Literal strings per variant: Tailwind's scanner cannot see `like--${variant}`. */
 const VARIANT = {
   glass:
-    "absolute top-2.5 right-2.5 z-2 border border-vitrine-line-2 bg-vitrine-glass text-on-vitrine backdrop-blur-[8px] hover:border-on-vitrine-2",
+    "absolute top-3 right-3 z-2 min-h-11 border border-vitrine-line-2 bg-vitrine-glass text-on-vitrine backdrop-blur-sm hover:border-on-vitrine-2",
   plain:
-    "min-h-12.5 border border-line-2 bg-transparent pr-4.5 pl-4 text-[0.82rem] text-ink hover:border-ink",
+    "min-h-13 border border-line-2 bg-transparent px-4 text-ink hover:border-ink hover:bg-bg-2",
 } as const;
 
 export function LikeButton({
@@ -31,9 +31,6 @@ export function LikeButton({
   const { isLiked, toggle, countFor } = useLikes();
   const reduced = usePrefersReducedMotion();
   const [popping, setPopping] = useState(false);
-  const timer = useRef(0);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const on = isLiked(product.id);
 
@@ -41,7 +38,7 @@ export function LikeButton({
     <button
       type="button"
       className={cn(
-        "group inline-flex min-h-10 cursor-pointer items-center gap-[7px] rounded-full pr-[13px] pl-[11px] font-mono text-[0.76rem] font-stretch-[87.5%] tracking-[0.02em] tabular-nums transition-[background-color,border-color] duration-150",
+        "group inline-flex cursor-pointer items-center gap-2 rounded-full px-3 font-mono text-mini tracking-chip tabular-nums transition-[background-color,border-color,transform] active:translate-y-px",
         VARIANT[variant],
       )}
       aria-pressed={on}
@@ -52,18 +49,18 @@ export function LikeButton({
         toggle(product.id);
         if (willBeOn && !reduced) {
           setPopping(false);
-          clearTimeout(timer.current);
           // next frame, so the animation restarts even on a rapid re-like
           requestAnimationFrame(() => setPopping(true));
-          timer.current = window.setTimeout(() => setPopping(false), 500);
         }
       }}
+      /* ends with the animation itself, so no timer can drift from its duration */
+      onAnimationEnd={() => setPopping(false)}
     >
       <span className="sr-only">Like {product.title}. Likes: </span>
       <Icon
         name="i-heart"
         className={cn(
-          "size-[18px] fill-none stroke-current stroke-[1.8] [stroke-linejoin:round]",
+          "size-5 fill-none stroke-current stroke-[1.8] [stroke-linejoin:round]",
           "group-aria-pressed:fill-like group-aria-pressed:stroke-like",
           popping && "animate-pop",
         )}

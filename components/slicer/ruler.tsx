@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
  * A millimetre scale beside the piece, mapped to where the subject actually sits in
  * the photo rather than to the frame. Short pieces get 5 mm steps, taller ones 10 mm,
  * and the real height is called out on a highlighted tick at the top.
+ *
+ * The callout takes --ruler-mark: the slicer points it at the piece's colour, the
+ * product sheet leaves it on brass.
  */
 export function Ruler({
   product,
@@ -70,20 +73,23 @@ export function Ruler({
       {ticks
         .filter((t) => t.labelled)
         .map((t) => (
-          <span key={`l-${t.mm}`} className="absolute right-4 -translate-y-1/2 text-right font-mono text-[0.6rem] font-stretch-75% leading-none text-on-vitrine-2 tabular-nums max-sm:right-2.5 max-sm:text-[0.55rem]" style={{ top: t.top }}>
+          <span key={`l-${t.mm}`} className="absolute right-4 -translate-y-1/2 text-right font-mono text-tick text-on-vitrine-2 tabular-nums max-sm:right-2" style={{ top: t.top }}>
             {t.mm}
           </span>
         ))}
       <span
-        className={cn("absolute right-0 h-px w-1.5 bg-on-vitrine-3", "w-full bg-layer opacity-75")}
+        className="absolute right-0 h-px w-full bg-(--ruler-mark,var(--brass-2)) opacity-75"
         style={{ top: `${box.top}%` }}
       />
       <span
-        className={cn("absolute right-4 -translate-y-1/2 text-right font-mono text-[0.6rem] font-stretch-75% leading-none text-on-vitrine-2 tabular-nums max-sm:right-2.5 max-sm:text-[0.55rem]", "right-auto left-1.5 translate-y-[calc(-100%-5px)] text-left font-semibold text-layer max-sm:left-[3px]", roomAbove < 30 && "translate-y-[5px]")}
+        className={cn(
+          "absolute left-1.5 translate-y-[calc(-100%-4px)] font-mono text-tick font-semibold text-(--ruler-mark,var(--brass-2)) tabular-nums max-sm:left-1",
+          roomAbove < 30 && "translate-y-1",
+        )}
         style={{ top: `${box.top}%` }}
       >
         {product.h}
-        <small className="mt-0.5 block text-[0.85em] font-medium opacity-80">mm</small>
+        <small className="mt-0.5 block text-tick font-medium opacity-70">mm</small>
       </span>
     </div>
   );

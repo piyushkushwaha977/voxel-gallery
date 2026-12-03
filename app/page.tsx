@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <ProductSheetProvider>
       <a
-        className="absolute top-[-80px] left-3 z-100 rounded-sm bg-ink px-3.5 py-2.5 font-semibold text-bg no-underline focus:top-[calc(12px+env(safe-area-inset-top,0px))]"
+        className="absolute top-[-80px] left-3 z-100 rounded-md bg-ink px-4 py-3 font-semibold text-bg no-underline focus-visible:top-[calc(12px+env(safe-area-inset-top,0px))]"
         href="#shelf"
       >
         Skip to the shelf
@@ -24,8 +24,8 @@ export default function Home() {
         <Hero />
         <SpoolStrip />
         <Shelf />
-        <CustomBand />
         <HowItWorks />
+        <CustomBand />
         <Faq />
         <Closing />
       </main>

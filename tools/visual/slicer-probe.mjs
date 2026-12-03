@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL || "http://localhost:3000";
 
 const read = async (page) =>
   page.evaluate(() => {
-    const stage = document.querySelector('[class*="stage"], .stage');
+    const stage = document.querySelector(".stage");
     const body = stage?.parentElement;
     const cut = document.querySelector(".cutline");
     const img = stage?.querySelector(".solid img, picture.solid img") || stage?.querySelector("img");

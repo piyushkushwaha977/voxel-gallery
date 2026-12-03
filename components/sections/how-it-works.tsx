@@ -2,6 +2,10 @@
 
 import { motion } from "motion/react";
 import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
+import { PRODUCTS } from "@/lib/products";
+
+/* Which piece's filament each step is drawn in: warm to cool as the order goes on. */
+const STEP_PIECES = [0, 2, 5, 1];
 
 const STEPS = [
   {
@@ -28,29 +32,29 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section className="py-[clamp(64px,8vw,120px)]" id="how" aria-labelledby="how-title">
+    <section className="border-y border-line bg-bg-2 py-section" id="how" aria-labelledby="how-title">
       <div className="wrap">
         <motion.div
-          className="mb-[clamp(24px,3vw,36px)] grid gap-4.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-x-12"
+          className="mb-block grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-x-12"
           variants={reveal}
           initial="hidden"
           whileInView="shown"
           viewport={revealViewport}
         >
           <div>
-            <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">How an order works</p>
-            <h2 className="mt-3 font-display text-h2 leading-[1.02] font-[780] font-stretch-106% tracking-[-0.04em] text-balance" id="how-title">
+            <p className="font-mono text-micro font-medium text-brass uppercase">How an order works</p>
+            <h2 className="mt-3 font-display text-h2 text-balance" id="how-title">
               From first message to your shelf in about ten days.
             </h2>
           </div>
-          <p className="max-w-[46ch] text-ink-2 text-pretty">
+          <p className="max-w-measure text-ink-2 text-pretty">
             Nothing gets printed until you&apos;ve agreed on the size, the finish and
             the price.
           </p>
         </motion.div>
 
         <motion.ol
-          className="m-0 grid list-none grid-cols-1 gap-8 p-0 lg:grid-cols-4 lg:gap-7"
+          className="m-0 grid list-none grid-cols-1 gap-8 p-0 lg:grid-cols-4 lg:gap-8"
           variants={revealGroup}
           initial="hidden"
           whileInView="shown"
@@ -59,19 +63,26 @@ export function HowItWorks() {
           {STEPS.map((s, i) => (
             <motion.li
               key={s.day}
-              className="grid content-start gap-2.5"
-              /* --n grows the stack of layers one step at a time */
-              style={{ "--n": i + 1 } as React.CSSProperties}
+              className="grid content-start gap-3"
+              /* --n grows the stack of layers one step at a time; each step is
+                 printed in a different piece's filament */
+              style={
+                {
+                  "--n": i + 1,
+                  "--piece": PRODUCTS[STEP_PIECES[i]].accent,
+                } as React.CSSProperties
+              }
               variants={revealChild}
             >
-              <div className="mb-2.5 flex h-5 items-end border-b border-line-2" aria-hidden="true">
-                <span className="block h-[calc(var(--n)*5px)] w-full bg-[repeating-linear-gradient(to_bottom,var(--mat-ink)_0_3px,transparent_3px_5px)]" />
+              {/* the piece growing on the plate: one more band of layers per step */}
+              <div className="mb-2 flex h-10 items-end border-b border-line-2" aria-hidden="true">
+                <span className="block h-[calc(var(--n)*8px)] w-full bg-[repeating-linear-gradient(to_bottom,var(--piece)_0_3px,transparent_3px_4px)]" />
               </div>
-              <p className="font-mono text-micro font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">{s.day}</p>
-              <h3 className="font-display text-title leading-[1.15] font-[720] font-stretch-104% tracking-[-0.025em]">
+              <p className="font-mono text-micro text-brass uppercase">{s.day}</p>
+              <h3 className="font-display text-title">
                 {s.title}
               </h3>
-              <p className="max-w-[32ch] text-ink-2">{s.body}</p>
+              <p className="max-w-measure-short text-ink-2">{s.body}</p>
             </motion.li>
           ))}
         </motion.ol>

@@ -12,7 +12,17 @@ import {
 import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
 import { useLikes } from "@/hooks/use-likes";
 import { ProductCard } from "@/components/shelf/product-card";
+import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
+
+/* A filter row: scrolls sideways on phones with a fade that says "more", wraps from md. */
+const CHIP_ROW =
+  "flex min-w-0 flex-nowrap gap-2 overflow-x-auto pb-1 art-scroll-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden after:flex-[0_0_24px] after:content-[''] md:flex-wrap md:overflow-x-visible md:pb-0 md:mask-none md:after:content-none";
+
+const CHIP =
+  "group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-transparent px-4 text-ui whitespace-nowrap transition-[background-color,border-color,color,transform] hover:border-ink hover:not-aria-pressed:bg-bg-2 active:translate-y-px aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg";
+
+const ROW_LABEL = "shrink-0 font-mono text-micro text-ink-3 uppercase md:w-24";
 
 type SortKey = "featured" | "likes" | "price-asc" | "price-desc";
 
@@ -63,33 +73,33 @@ export function Shelf() {
   };
 
   return (
-    <section className="py-[clamp(64px,8vw,120px)]" id="shelf" aria-labelledby="shelf-title">
+    <section className="py-section" id="shelf" aria-labelledby="shelf-title">
       <div className="wrap">
         <motion.div
-          className="mb-[clamp(24px,3vw,36px)] grid gap-4.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-x-12"
+          className="mb-block grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-x-12"
           variants={reveal}
           initial="hidden"
           whileInView="shown"
           viewport={revealViewport}
         >
           <div>
-            <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">The shelf</p>
-            <h2 className="mt-3 font-display text-h2 leading-[1.02] font-[780] font-stretch-106% tracking-[-0.04em] text-balance" id="shelf-title">
+            <p className="font-mono text-micro font-medium text-brass uppercase">The shelf</p>
+            <h2 className="mt-3 font-display text-h2 text-balance" id="shelf-title">
               Ready to print again, in your size.
             </h2>
           </div>
-          <p className="max-w-[46ch] text-ink-2 text-pretty">
+          <p className="max-w-measure text-ink-2 text-pretty">
             Every piece here has been printed before. Order it as shown, or ask for a
             different size, colour or finish.
           </p>
         </motion.div>
 
-        <div className="mb-7 grid gap-3.5 border-y border-line py-4.5">
-          <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-3">
-            <span className="w-[86px] shrink-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-ink-3 uppercase" id="cat-label">
+        <div className="mb-8 grid gap-4 border-y border-line py-4">
+          <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">
+            <span className={ROW_LABEL} id="cat-label">
               Category
             </span>
-            <div className="flex min-w-0 gap-2 flex-nowrap overflow-x-auto pb-0.5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_85%,transparent)] [&::-webkit-scrollbar]:hidden after:flex-[0_0_24px] after:content-[''] md:flex-wrap md:overflow-x-visible md:pb-0 md:[mask-image:none] md:after:content-none" role="group" aria-labelledby="cat-label">
+            <div className={CHIP_ROW} role="group" aria-labelledby="cat-label">
               {CATS.map((c) => {
                 const n =
                   c.id === "all"
@@ -99,28 +109,28 @@ export function Shelf() {
                   <button
                     key={c.id}
                     type="button"
-                    className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border border-line-2 bg-transparent px-3.5 text-[0.92rem] whitespace-nowrap transition-[background-color,border-color,color] duration-150 hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+                    className={CHIP}
                     aria-pressed={cat === c.id}
                     onClick={() => setCat(c.id)}
                   >
                     {c.label}
-                    <span className="font-mono text-[0.68rem] font-stretch-[87.5%] text-ink-3 group-aria-pressed:text-inherit group-aria-pressed:opacity-70">{n}</span>
+                    <span className="font-mono text-micro tracking-mini text-ink-3 tabular-nums group-aria-pressed:text-inherit group-aria-pressed:opacity-70">{n}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-3">
-            <span className="w-[86px] shrink-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-ink-3 uppercase" id="tag-label">
+          <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">
+            <span className={ROW_LABEL} id="tag-label">
               Narrow by
             </span>
-            <div className="flex min-w-0 gap-2 flex-nowrap overflow-x-auto pb-0.5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_85%,transparent)] [&::-webkit-scrollbar]:hidden after:flex-[0_0_24px] after:content-[''] md:flex-wrap md:overflow-x-visible md:pb-0 md:[mask-image:none] md:after:content-none" role="group" aria-labelledby="tag-label">
+            <div className={CHIP_ROW} role="group" aria-labelledby="tag-label">
               {TAGS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border border-line-2 bg-transparent px-3.5 text-[0.92rem] whitespace-nowrap transition-[background-color,border-color,color] duration-150 hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+                  className={CHIP}
                   aria-pressed={tags.has(t.id)}
                   onClick={() => toggleTag(t.id)}
                 >
@@ -131,23 +141,28 @@ export function Shelf() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-micro font-stretch-[87.5%] tracking-[0.06em] text-ink-3 uppercase" aria-live="polite">
+            <p className="font-mono text-micro text-ink-3 uppercase tabular-nums" aria-live="polite">
               Showing {list.length} of {PRODUCTS.length}
             </p>
             <div className="flex flex-wrap items-center gap-4">
               {filtersOn && (
-                <button type="button" className="cursor-pointer border-0 bg-none px-0.5 py-1.5 text-[0.92rem] text-mat-ink underline underline-offset-[3px]" onClick={clearFilters}>
+                <button
+                  type="button"
+                  className={btn({ variant: "ghost", size: "sm" })}
+                  onClick={clearFilters}
+                >
+                  <Icon name="i-close" className="size-4" />
                   Clear filters
                 </button>
               )}
-              <label className="inline-flex items-center gap-2.5" htmlFor="sort">
-                <span className="shrink-0 font-mono text-micro font-stretch-[87.5%] tracking-[0.08em] text-ink-3 uppercase">
+              <label className="inline-flex shrink-0 items-center gap-3" htmlFor="sort">
+                <span className="shrink-0 font-mono text-micro text-ink-3 uppercase">
                   Sort
                 </span>
-                <span className="relative inline-block after:pointer-events-none after:absolute after:top-1/2 after:right-3.5 after:-mt-1.5 after:size-[7px] after:rotate-45 after:border-r-2 after:border-b-2 after:border-ink-2 after:content-['']">
+                <span className="relative inline-block shrink-0 after:pointer-events-none after:absolute after:top-1/2 after:right-4 after:-mt-1.5 after:size-2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-ink-2 after:content-['']">
                   <select
                     id="sort"
-                    className="min-h-10 cursor-pointer appearance-none rounded-sm border border-line-2 bg-surface py-0 pr-[38px] pl-3 font-[inherit] text-[0.92rem] text-ink"
+                    className="min-h-11 cursor-pointer appearance-none rounded-md border border-line-2 bg-surface py-0 pr-10 pl-3 font-[inherit] text-ui text-ink transition-[border-color] hover:border-ink"
                     value={sort}
                     onChange={(e) => setSort(e.target.value as SortKey)}
                   >
@@ -164,7 +179,7 @@ export function Shelf() {
         </div>
 
         <motion.div
-          className="grid grid-cols-1 gap-[clamp(16px,2vw,24px)] sm:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3 xl:gap-6"
           variants={revealGroup}
           initial="hidden"
           whileInView="shown"
@@ -178,8 +193,8 @@ export function Shelf() {
               </motion.div>
             ))
           ) : (
-            <div className="col-span-full grid justify-items-center gap-3 rounded-lg border border-dashed border-line-2 px-6 py-14 text-center">
-              <p className="font-display text-title font-bold tracking-[-0.02em]">
+            <div className="col-span-full grid justify-items-center gap-3 rounded-lg border border-dashed border-line-2 px-6 py-16 text-center">
+              <p className="font-display text-title">
                 Nothing on the shelf matches all of those.
               </p>
               <p className="text-ink-2">Try fewer filters, or ask me for a custom build.</p>

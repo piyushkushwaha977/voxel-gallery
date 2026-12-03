@@ -42,10 +42,16 @@ export function BrandLogo() {
 const STRIPE_COUNT = 23;
 const STRIPE_PITCH = 1.8;
 const STRIPE_HEIGHT = 1.2;
-/** The colour changes 13 rows down, the same 56% split as the hero headline. */
+/** The colour changes 13 rows down, at 56%: ink above, the current piece's colour below. */
 const STRIPE_SPLIT = 13;
 
-/** Oversized VOXEL above the footer, filled with print layers rather than a flat colour. */
+/**
+ * Oversized VOXEL above the footer, filled with print layers rather than a flat colour.
+ * The stripes work here where they failed on the old headline purely through scale:
+ * ~12px rows read as layers, 1.5px rows alias into shimmer. The lower rows take
+ * --stage-accent, deepened toward ink so they hold on the light page, so the page
+ * closes on whichever piece the hero last showed.
+ */
 export function Wordmark() {
   return (
     <p className="mt-[clamp(48px,7vw,96px)]" aria-hidden="true">
@@ -64,7 +70,11 @@ export function Wordmark() {
           {Array.from({ length: STRIPE_COUNT }, (_, i) => (
             <rect
               key={i}
-              className={i < STRIPE_SPLIT ? "fill-ink" : "fill-mat-ink"}
+              className={
+                i < STRIPE_SPLIT
+                  ? "fill-ink"
+                  : "fill-[color-mix(in_oklab,var(--stage-accent)_82%,var(--ink))]"
+              }
               x="0"
               y={(i * STRIPE_PITCH).toFixed(2)}
               width="181"

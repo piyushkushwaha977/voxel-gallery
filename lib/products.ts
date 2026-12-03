@@ -37,6 +37,13 @@ export type Product = {
   img: string;
   /** Vitrine backdrop, sampled from the photo so the frame edge disappears. */
   bg: string;
+  /**
+   * The piece's own colour, sampled from the photo's most saturated hue. It tints
+   * light and rules only (the glow behind the piece, the cut line, progress), never
+   * text, so it needs no contrast tuning. Atlas is pure marble, so its cool steel is
+   * a judgement rather than a sample.
+   */
+  accent: string;
   sq: Box;
   wide: Box;
   /** Height in mm. */
@@ -75,6 +82,11 @@ export const TAGS: { id: TagId; label: string }[] = [
 
 type RawProduct = Omit<Product, "layers">;
 
+/*
+ * Order is the hero's rotation order, and it is deliberate: the two low-chroma pieces
+ * (atlas, rescue) never sit next to each other, so the page never goes grey for two
+ * turns running, and the two oranges are kept apart.
+ */
 const RAW: RawProduct[] = [
   {
     id: "chainsaw-figure",
@@ -91,6 +103,7 @@ const RAW: RawProduct[] = [
     alt: "Painted figure of a chainsaw-headed hero in a white shirt, standing on a round black base",
     img: "chainsaw-figure",
     bg: "#070c10",
+    accent: "#f2762b",
     sq: { top: 7.14, bottom: 89.96, left: 22.54, right: 77.34 },
     wide: { top: 7.14, bottom: 89.96, left: 28.5, right: 69.42 },
     h: 180,
@@ -101,58 +114,6 @@ const RAW: RawProduct[] = [
     used: "210 ml resin",
     finish: "Hand-painted, satin varnish",
     lead: "10 to 14 days",
-  },
-  {
-    id: "dragon-lamp",
-    no: "005",
-    title: "Fire-Breath Dragon Lamp",
-    cat: "lamps",
-    kind: "Lamp",
-    price: 3999,
-    likes: 77,
-    tags: ["fantasy", "functional"],
-    blurb:
-      "A winged dragon perched on a glowing flame column, with a warm LED inside.",
-    desc: "The flame is printed in translucent PETG so the LED glows through every lick of fire. The dragon is charcoal PLA, dry-brushed to pick out the scales. It runs off any USB-C phone charger.",
-    alt: "Charcoal dragon with spread wings above a glowing orange flame column",
-    img: "dragon-lamp",
-    bg: "#090d10",
-    sq: { top: 7.14, bottom: 95.65, left: 9.82, right: 90.29 },
-    wide: { top: 7.14, bottom: 95.65, left: 19.67, right: 79.75 },
-    h: 260,
-    base: "Ø 110 mm round base",
-    material: "PLA and translucent PETG",
-    layer: 0.12,
-    mins: 1320,
-    used: "380 g filament",
-    finish: "Dry-brushed, warm LED",
-    lead: "7 to 9 days",
-  },
-  {
-    id: "impact-frame",
-    no: "001",
-    title: "Impact Relief Frame",
-    cat: "frames",
-    kind: "Wall frame",
-    price: 4499,
-    likes: 214,
-    tags: ["anime", "painted"],
-    blurb:
-      "A punch that bursts out of the frame, with layered smoke and cracked stone in deep relief.",
-    desc: "Built like a shadow box: the background, smoke, stone and fighter are printed as separate layers and stacked up to 60 mm deep, then painted by hand. It hangs on a single nail.",
-    alt: "Wall frame with a painted anime fighter punching out through smoke and cracked stone",
-    img: "impact-frame",
-    bg: "#07080a",
-    sq: { top: 1.34, bottom: 94.75, left: 17.41, right: 82.7 },
-    wide: { top: 1.34, bottom: 94.75, left: 27.33, right: 76.08 },
-    h: 320,
-    base: "240 × 60 mm, wall mounted",
-    material: "PLA",
-    layer: 0.08,
-    mins: 1900,
-    used: "410 g filament",
-    finish: "Hand-painted, matte varnish",
-    lead: "12 to 15 days",
   },
   {
     id: "atlas-stand",
@@ -169,6 +130,7 @@ const RAW: RawProduct[] = [
     alt: "White marble-effect statue of Atlas kneeling and holding a game controller on his shoulders",
     img: "atlas-stand",
     bg: "#03070b",
+    accent: "#8aa9cc",
     sq: { top: 12.17, bottom: 92.52, left: 25.67, right: 74.22 },
     wide: { top: 12.17, bottom: 92.52, left: 31.5, right: 67.75 },
     h: 200,
@@ -179,6 +141,33 @@ const RAW: RawProduct[] = [
     used: "290 g filament",
     finish: "Sanded, unpainted",
     lead: "5 to 7 days",
+  },
+  {
+    id: "dragon-lamp",
+    no: "005",
+    title: "Fire-Breath Dragon Lamp",
+    cat: "lamps",
+    kind: "Lamp",
+    price: 3999,
+    likes: 77,
+    tags: ["fantasy", "functional"],
+    blurb:
+      "A winged dragon perched on a glowing flame column, with a warm LED inside.",
+    desc: "The flame is printed in translucent PETG so the LED glows through every lick of fire. The dragon is charcoal PLA, dry-brushed to pick out the scales. It runs off any USB-C phone charger.",
+    alt: "Charcoal dragon with spread wings above a glowing orange flame column",
+    img: "dragon-lamp",
+    bg: "#090d10",
+    accent: "#f59a1b",
+    sq: { top: 7.14, bottom: 95.65, left: 9.82, right: 90.29 },
+    wide: { top: 7.14, bottom: 95.65, left: 19.67, right: 79.75 },
+    h: 260,
+    base: "Ø 110 mm round base",
+    material: "PLA and translucent PETG",
+    layer: 0.12,
+    mins: 1320,
+    used: "380 g filament",
+    finish: "Dry-brushed, warm LED",
+    lead: "7 to 9 days",
   },
   {
     id: "rescue-diorama",
@@ -195,6 +184,7 @@ const RAW: RawProduct[] = [
     alt: "Ivory miniature of three firefighters climbing a ladder over the edge of a black box",
     img: "rescue-diorama",
     bg: "#05080d",
+    accent: "#c9a86a",
     sq: { top: 11.05, bottom: 92.08, left: 15.29, right: 84.71 },
     wide: { top: 11.05, bottom: 92.08, left: 25, right: 76.83 },
     h: 160,
@@ -205,6 +195,33 @@ const RAW: RawProduct[] = [
     used: "180 ml resin",
     finish: "Primed ivory, matte",
     lead: "6 to 8 days",
+  },
+  {
+    id: "impact-frame",
+    no: "001",
+    title: "Impact Relief Frame",
+    cat: "frames",
+    kind: "Wall frame",
+    price: 4499,
+    likes: 214,
+    tags: ["anime", "painted"],
+    blurb:
+      "A punch that bursts out of the frame, with layered smoke and cracked stone in deep relief.",
+    desc: "Built like a shadow box: the background, smoke, stone and fighter are printed as separate layers and stacked up to 60 mm deep, then painted by hand. It hangs on a single nail.",
+    alt: "Wall frame with a painted anime fighter punching out through smoke and cracked stone",
+    img: "impact-frame",
+    bg: "#07080a",
+    accent: "#d9483a",
+    sq: { top: 1.34, bottom: 94.75, left: 17.41, right: 82.7 },
+    wide: { top: 1.34, bottom: 94.75, left: 27.33, right: 76.08 },
+    h: 320,
+    base: "240 × 60 mm, wall mounted",
+    material: "PLA",
+    layer: 0.08,
+    mins: 1900,
+    used: "410 g filament",
+    finish: "Hand-painted, matte varnish",
+    lead: "12 to 15 days",
   },
   {
     id: "night-dragon-keychain",
@@ -221,6 +238,7 @@ const RAW: RawProduct[] = [
     alt: "Black dragon keychain with green eyes, spread wings and a jointed tail",
     img: "night-dragon-keychain",
     bg: "#080b10",
+    accent: "#3fd68a",
     sq: { top: 7.03, bottom: 89.51, left: 8.93, right: 90.96 },
     wide: { top: 7.03, bottom: 89.51, left: 17.67, right: 78.92 },
     h: 70,

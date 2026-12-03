@@ -4,29 +4,34 @@ import { cva, type VariantProps } from "class-variance-authority";
  * The site's own button, shared by every <a> and <button> that looks like one.
  *
  * Separate from components/ui/button.tsx: that one is the shadcn primitive with its
- * own scale, this one carries the Voxel design (50px tall, mat green, 19px icons).
- * Note text-[1rem] rather than text-base — --text-base is the fluid body size.
+ * own scale, this one carries the Voxel design.
+ *
+ * Two heights, by role, and nothing below a 44px touch target:
+ *   md  52px  primary actions
+ *   sm  44px  secondary controls
+ * Icons inherit <Icon>'s 20px default.
  */
 export const btn = cva(
   [
-    "inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-md",
-    // text-[size]/[leading] as one token: cn() drops a separate leading-* when a
-    // later arbitrary text-[…] overrides the size.
-    "border border-transparent font-body text-[1rem]/[1.1] font-semibold",
-    "tracking-[-0.005em] whitespace-nowrap no-underline",
-    "transition-[background-color,border-color,color,transform] duration-[180ms]",
-    "active:translate-y-px [&_svg]:size-[19px]",
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md",
+    "border border-transparent font-body font-semibold whitespace-nowrap no-underline",
+    // the duration and curve come from the theme's transition defaults
+    "transition-[background-color,border-color,color,transform,filter]",
+    "active:translate-y-px",
   ],
   {
     variants: {
       variant: {
-        primary: "bg-mat text-on-mat hover:bg-mat-hover",
-        ghost: "border-line-2 bg-transparent text-ink hover:border-ink",
-        cta: "bg-cta text-on-cta hover:bg-cta-hover",
+        primary: "bg-mat text-on-mat hover:bg-mat-hover active:brightness-95",
+        ghost:
+          "border-line-2 bg-transparent text-ink hover:border-ink hover:bg-bg-2 active:bg-line",
+        cta: "bg-cta text-on-cta hover:bg-cta-hover active:brightness-95",
       },
       size: {
-        md: "min-h-12.5 px-5.5",
-        sm: "min-h-10.5 px-4 text-[0.94rem]/[1.1]",
+        // text-[size]/[leading] as one token: cn() drops a separate leading-* when a
+        // later arbitrary text-[…] overrides the size.
+        md: "min-h-13 px-6 text-[1rem]/[1.1]",
+        sm: "min-h-11 px-4 text-ui",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

@@ -35,8 +35,13 @@ function boxFor(p: Product, isWide: boolean): Box {
   return isWide ? p.wide : p.sq;
 }
 
+/** The vitrine's two mono bars, above and below the piece. */
+const BAR =
+  "border-vitrine-line px-3 py-3 font-mono text-micro text-on-vitrine-2 uppercase sm:px-4";
+
+/** Quiet text buttons on the plate strip: Pause/Play and View details. */
 const PLATE_LINK =
-  "group/link inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-none p-0 font-mono font-stretch-[87.5%] text-[0.7rem] tracking-[0.07em] whitespace-nowrap text-mat-ink uppercase hover:underline hover:underline-offset-4";
+  "group/link inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent p-0 font-mono text-micro whitespace-nowrap text-mat-ink uppercase transition-colors hover:underline hover:underline-offset-4";
 
 export function HeroSlicer() {
   const reduced = usePrefersReducedMotion();
@@ -61,7 +66,8 @@ export function HeroSlicer() {
   const stageRef = useRef<HTMLDivElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
   const solidImgRef = useRef<HTMLImageElement>(null);
-  const thumbsRef = useRef<HTMLDivElement>(null);
+  /** The plate strip: carries --prog for the rotation's progress segments. */
+  const progRef = useRef<HTMLDivElement>(null);
   const roLayer = useRef<HTMLElement>(null);
   const roZ = useRef<HTMLElement>(null);
   const roTime = useRef<HTMLElement>(null);
@@ -274,7 +280,7 @@ export function HeroSlicer() {
         loadPieceRef.current((idxRef.current + 1) % PRODUCTS.length, true);
         preloadNext();
       }
-      thumbsRef.current?.style.setProperty(
+      progRef.current?.style.setProperty(
         "--prog",
         (a.elapsed / CYCLE).toFixed(4),
       );
@@ -296,7 +302,7 @@ export function HeroSlicer() {
     (on: boolean) => {
       autoRef.current.on = on;
       autoRef.current.elapsed = 0;
-      thumbsRef.current?.style.setProperty("--prog", "0");
+      progRef.current?.style.setProperty("--prog", "0");
       if (on) {
         autoRef.current.started = true;
         preloadNext();
@@ -370,6 +376,15 @@ export function HeroSlicer() {
     },
     [loadPiece, stopAutoForGood],
   );
+
+  /*
+   * The page takes the piece's colour. Written on <html> rather than the hero so the
+   * closing wordmark, far down the page, follows it too; @property --stage-accent in
+   * globals.css makes the change a cross-fade.
+   */
+  useEffect(() => {
+    document.documentElement.style.setProperty("--stage-accent", product.accent);
+  }, [product.accent]);
 
   /* ---------- resize ---------- */
   useEffect(() => {
@@ -520,14 +535,21 @@ export function HeroSlicer() {
     <>
       No. {product.no}
       <span className="max-sm:hidden"> · {product.material}</span> ·{" "}
-      {product.layer.toFixed(2)} mm layers
+      {product.layer.toFixed(2)} mm<span className="max-sm:hidden"> layers</span>
     </>
   );
+
+  /* The pieces either side of this one in the queue, shown as slicer ghosts at the
+     edges of the wide vitrine. Decoration only: applyBox() never measures them. */
+  const queued = [
+    PRODUCTS[(idx + PRODUCTS.length - 1) % PRODUCTS.length],
+    PRODUCTS[(idx + 1) % PRODUCTS.length],
+  ];
 
   return (
     <>
       <figure
-        className="slicer flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-[0_40px_90px_-50px_var(--shadow)] wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:min-h-[clamp(420px,calc(100svh-342px),580px)]"
+        className="slicer flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-e3 max-wide:max-w-2xl wide:col-span-2 wide:row-start-1"
         id="slicer"
         ref={figureRef}
         style={{ "--vbg": product.bg } as React.CSSProperties}
@@ -544,28 +566,46 @@ export function HeroSlicer() {
           }
         }}
       >
-        <div className="flex items-center justify-between gap-x-4 gap-y-2 px-4 py-[11px] font-mono text-[0.68rem] font-stretch-[87.5%] leading-[1.3] tracking-[0.07em] text-on-vitrine-2 uppercase max-sm:px-3 max-sm:py-2.5 border-b border-vitrine-line">
+        <div className={cn(BAR, "flex items-center justify-between gap-4 border-b")}>
           <span>{specLabel}</span>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <Icon name="i-updown" className="size-3.5" />
+          <span className="inline-flex items-center gap-2 whitespace-nowrap text-on-vitrine">
+            <Icon name="i-updown" className="size-4 text-stage-accent" />
             Drag to slice
           </span>
         </div>
 
         <div
-          className="grid grid-cols-[32px_minmax(0,1fr)_46px] bg-[var(--vbg,#070c10)] transition-[background-color] duration-500 sm:grid-cols-[44px_minmax(0,1fr)_58px] wide:min-h-0 wide:flex-auto wide:grid-rows-[minmax(0,1fr)]"
+          className="grid grid-cols-[32px_minmax(0,1fr)_48px] bg-(--vbg,var(--vitrine)) transition-[background-color] duration-520 sm:grid-cols-[44px_minmax(0,1fr)_56px] wide:h-[clamp(360px,calc(100svh-480px),540px)] wide:grid-rows-[minmax(0,1fr)]"
           ref={bodyRef}
         >
           <Ruler
             product={product}
             box={box}
-            className="border-r border-vitrine-line"
+            className="border-r border-vitrine-line [--ruler-mark:var(--stage-accent)]"
           />
 
           <div
             className="stage relative aspect-square overflow-hidden wide:aspect-auto"
             ref={stageRef}
           >
+            {/* next and previous in the queue, at the wide vitrine's edges */}
+            <div className="pointer-events-none absolute inset-0 hidden wide:block" aria-hidden="true">
+              {queued.map((p, k) => (
+                <img
+                  key={`${k}-${p.id}`}
+                  src={sqSrc(p, 560)}
+                  alt=""
+                  width={560}
+                  height={560}
+                  loading="lazy"
+                  decoding="async"
+                  className={cn(
+                    "art-ghost-film art-soft-edge absolute top-1/2 w-[15%] -translate-y-1/2 opacity-45",
+                    k === 0 ? "left-[2%]" : "right-[2%]",
+                  )}
+                />
+              ))}
+            </div>
             {/* the un-printed remainder, tinted like a slicer preview */}
             <picture className="ghost absolute inset-0">
               <source
@@ -580,7 +620,7 @@ export function HeroSlicer() {
                 width={896}
                 height={896}
                 alt=""
-                className="art-ghost-film absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:[mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
+                className="art-ghost-film absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:art-vitrine-fade"
               />
             </picture>
             {/* what has been printed so far, clipped at the cut */}
@@ -599,12 +639,19 @@ export function HeroSlicer() {
                 height={896}
                 fetchPriority="high"
                 alt={product.alt}
-                className="absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:[mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
+                className="absolute inset-0 size-full object-cover wide:inset-y-0 wide:left-1/2 wide:right-auto wide:h-full wide:w-auto wide:max-w-none wide:-translate-x-1/2 wide:art-vitrine-fade"
               />
             </picture>
+            {/* The piece lit in its own colour: a pool of light on the plate under it
+                and a faint fill behind, screened so it lights the dark backdrop and
+                barely touches the piece. */}
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(40%_26%_at_50%_92%,color-mix(in_srgb,var(--stage-accent)_42%,transparent),transparent_72%),radial-gradient(55%_60%_at_50%_45%,color-mix(in_srgb,var(--stage-accent)_12%,transparent),transparent_75%)] mix-blend-screen"
+              aria-hidden="true"
+            />
             <div className="cutline" aria-hidden="true">
               <svg
-                className="nozzle absolute bottom-[3px] left-0 -ml-2.5 h-[18px] w-5 text-on-vitrine opacity-0"
+                className="nozzle absolute bottom-1 left-0 -ml-2.5 h-4.5 w-5 text-on-vitrine opacity-0"
                 viewBox="0 0 20 18"
               >
                 <path d="M3 0h14v6H3z" fill="currentColor" />
@@ -616,7 +663,7 @@ export function HeroSlicer() {
 
           <div
             className={cn(
-              "layer-slider relative cursor-ns-resize touch-none border-l border-vitrine-line select-none focus-visible:shadow-[inset_0_0_0_2px_var(--layer)] focus-visible:outline-none",
+              "layer-slider relative cursor-ns-resize touch-none border-l border-vitrine-line select-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-on-dark)] focus-visible:outline-none",
               dragging && "is-dragging",
             )}
             ref={sliderRef}
@@ -649,13 +696,21 @@ export function HeroSlicer() {
           </div>
         </div>
 
-        <figcaption className="grid grid-cols-[repeat(2,auto)] items-center justify-between gap-x-4 gap-y-2 px-4 py-[11px] font-mono text-[0.68rem] font-stretch-[87.5%] leading-[1.3] tracking-[0.07em] text-on-vitrine-2 uppercase max-sm:px-3 max-sm:py-2.5 border-t border-vitrine-line tabular-nums sm:grid-cols-[repeat(4,auto)]">
+        <figcaption
+          className={cn(
+            BAR,
+            "grid grid-cols-[repeat(2,auto)] items-center justify-between gap-x-4 gap-y-2 border-t tabular-nums sm:grid-cols-[repeat(4,auto)]",
+          )}
+        >
           <span
             className="group inline-flex items-center gap-2 text-on-vitrine"
             ref={statusRef}
             data-state="finished"
           >
-            <i className="size-[7px] rounded-full bg-ok shadow-[0_0_0_3px_color-mix(in_srgb,var(--ok)_25%,transparent)] group-data-[state=printing]:animate-blink group-data-[state=printing]:bg-layer group-data-[state=printing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--layer)_25%,transparent)] group-data-[state=slicing]:animate-blink group-data-[state=slicing]:bg-layer group-data-[state=slicing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--layer)_25%,transparent)] group-data-[state=preview]:bg-on-vitrine-2 group-data-[state=preview]:shadow-none" aria-hidden="true" />
+            <i
+              className="size-2 rounded-full bg-cta shadow-[0_0_0_3px_color-mix(in_srgb,var(--cta)_22%,transparent)] group-data-[state=preview]:bg-on-vitrine-2 group-data-[state=preview]:shadow-none group-data-[state=printing]:animate-blink group-data-[state=printing]:bg-stage-accent group-data-[state=printing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--stage-accent)_22%,transparent)] group-data-[state=slicing]:animate-blink group-data-[state=slicing]:bg-stage-accent group-data-[state=slicing]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--stage-accent)_22%,transparent)]"
+              aria-hidden="true"
+            />
             <span ref={statusTextRef}>Finished</span>
           </span>
           <span>
@@ -671,34 +726,60 @@ export function HeroSlicer() {
         </figcaption>
       </figure>
 
-      <div className="@container grid min-w-0 grid-cols-1 gap-2.5 self-end border-t border-line pt-5 wide:col-start-1 wide:row-start-2">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <p className="font-mono text-micro font-medium font-stretch-[87.5%] tracking-[0.09em] text-brass uppercase">On the build plate</p>
-          <button
-            className={cn(PLATE_LINK, "text-ink-3 hover:text-ink hover:no-underline")}
-            type="button"
-            onClick={() => setAuto(!autoRef.current.on)}
-          >
-            {/* React already knows which state we are in, so render one icon
-                rather than toggling two with CSS. */}
-            <Icon name={autoOn ? "i-pause" : "i-play"} className="size-3.5" />
-            <span>{autoOn ? "Pause" : "Play"}</span>
-            <span className="sr-only"> the piece rotation</span>
-          </button>
+      <div
+        className={cn(
+          "grid w-full min-w-0 grid-cols-1 gap-4 border-t border-line pt-5 max-wide:max-w-2xl wide:col-start-1 wide:row-start-2",
+          autoOn && "is-auto",
+        )}
+        ref={progRef}
+      >
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <p className="font-mono text-micro font-medium text-brass uppercase">On the build plate</p>
+          <div className="flex items-center gap-4">
+            {/* Six pieces, four seconds each: the current segment fills with --prog.
+                The thumbnails below carry the same information for assistive tech. */}
+            <span className="flex gap-1" aria-hidden="true">
+              {PRODUCTS.map((p, i) => (
+                <span
+                  key={p.id}
+                  className="seg relative h-1 w-4 overflow-hidden rounded-full bg-line-2"
+                  data-current={i === idx ? "" : undefined}
+                >
+                  <i
+                    className={cn(
+                      "absolute inset-y-0 left-0 bg-stage-accent",
+                      i < idx ? "w-full opacity-50" : "w-0",
+                    )}
+                  />
+                </span>
+              ))}
+            </span>
+            <button
+              className={cn(PLATE_LINK, "text-ink-3 hover:text-ink hover:no-underline")}
+              type="button"
+              onClick={() => setAuto(!autoRef.current.on)}
+            >
+              {/* React already knows which state we are in, so render one icon
+                  rather than toggling two with CSS. */}
+              <Icon name={autoOn ? "i-pause" : "i-play"} className="size-4" />
+              <span>{autoOn ? "Pause" : "Play"}</span>
+              <span className="sr-only"> the piece rotation</span>
+            </button>
+          </div>
         </div>
-        <div className="flex items-baseline justify-between gap-x-4 gap-y-1.5">
+        <div className="flex items-baseline justify-between gap-x-4 gap-y-2">
           <p
-            className="min-w-0 flex-auto overflow-hidden font-display text-[min(var(--text-title),calc((100cqi-96px)/11.6))] leading-[1.12] font-[720] font-stretch-104% tracking-[-0.025em] text-ellipsis whitespace-nowrap"
+            className="min-w-0 flex-auto truncate font-display text-title"
             id="plate-title"
           >
             {product.title}
           </p>
-          <span className="shrink-0 font-display leading-none font-[760] font-stretch-110% tracking-[-0.025em] tabular-nums text-[1.4rem]">
+          <span className="shrink-0 font-display text-numeral tabular-nums">
             {formatPrice(product.price)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 overflow-hidden font-mono font-stretch-[87.5%] text-micro tracking-[0.04em] text-ellipsis whitespace-nowrap text-ink-3 uppercase">
+          <p className="min-w-0 truncate font-mono text-micro text-ink-3 uppercase">
             {product.kind} · H {product.h} mm
           </p>
           <button
@@ -710,13 +791,12 @@ export function HeroSlicer() {
             View details
             <Icon
               name="i-arrow"
-              className="size-4 transition-transform duration-200 group-hover/link:translate-x-[3px]"
+              className="size-4 transition-transform duration-240 group-hover/link:translate-x-1"
             />
           </button>
         </div>
         <div
-          className={cn("mt-0.5 flex flex-wrap gap-2", autoOn && "is-auto")}
-          ref={thumbsRef}
+          className="flex flex-wrap gap-2"
           role="group"
           aria-label="Print another piece"
         >
@@ -724,18 +804,18 @@ export function HeroSlicer() {
             <button
               key={p.id}
               type="button"
-              className="thumb relative size-13 cursor-pointer overflow-hidden rounded-md border border-line-2 bg-vitrine p-0 transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--ink)] after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-0 after:bg-cta after:content-['']"
+              className="thumb relative size-13 cursor-pointer overflow-hidden rounded-md border border-line-2 p-0 transition-[transform,box-shadow] duration-240 hover:-translate-y-0.5 hover:shadow-e1 active:translate-y-0 aria-pressed:shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--piece)] wide:size-16"
               aria-pressed={i === idx}
               aria-label={`Print ${p.title}`}
               title={p.title}
-              style={{ background: p.bg }}
+              style={{ background: p.bg, "--piece": p.accent } as React.CSSProperties}
               onClick={() => pickPiece(i)}
             >
               <img
                 src={sqSrc(p, 560)}
                 alt=""
-                width={52}
-                height={52}
+                width={64}
+                height={64}
                 loading="lazy"
                 decoding="async"
                 className="size-full object-cover"

@@ -15,7 +15,7 @@ export function ThemeToggle() {
 
   return (
     <button
-      className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line-2 bg-transparent p-0 text-ink transition-[border-color,background-color] duration-150 hover:border-ink hover:bg-bg-2 max-xs:size-10.5"
+      className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line-2 bg-transparent p-0 text-ink transition-[border-color,background-color,transform] hover:border-ink hover:bg-bg-2 active:translate-y-px"
       type="button"
       aria-label={label}
       title={label}
@@ -36,8 +36,8 @@ export function ThemeToggle() {
     >
       {/* Which icon shows follows data-theme through the dark: variant, so it is
           already correct on the first paint rather than waiting for hydration. */}
-      <Icon name="i-moon" className="size-5 dark:hidden" />
-      <Icon name="i-sun" className="hidden size-5 dark:block" />
+      <Icon name="i-moon" className="dark:hidden" />
+      <Icon name="i-sun" className="hidden dark:block" />
     </button>
   );
 }

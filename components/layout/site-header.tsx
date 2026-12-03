@@ -33,12 +33,12 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-[env(safe-area-inset-top,0px)] z-50 border-b border-transparent bg-[color-mix(in_srgb,var(--bg)_86%,transparent)] backdrop-blur-[14px] backdrop-saturate-[1.3] transition-[border-color] duration-200",
+        "sticky top-[env(safe-area-inset-top,0px)] z-50 border-b border-transparent bg-bg/94 backdrop-blur-md backdrop-saturate-150 transition-[border-color]",
         scrolled && "border-b-line",
       )}
     >
       {/* Three mutually exclusive ranges: overlapping max-* variants would race. */}
-      <div className="wrap flex min-h-[66px] items-center max-xs:gap-1.5 xs:max-cta:gap-2.5 cta:gap-4">
+      <div className="wrap flex min-h-16 items-center max-xs:gap-2 xs:max-cta:gap-3 cta:gap-4">
         <a
           className="inline-flex min-h-11 items-center text-ink no-underline"
           href="#top"
@@ -51,14 +51,14 @@ export function SiteHeader() {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-sm px-3 py-[9px] text-[0.95rem] text-ink-2 no-underline hover:bg-bg-2 hover:text-ink"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-ui text-ink-2 no-underline transition-[background-color,color] hover:bg-bg-2 hover:text-ink active:bg-line"
             >
               {item.label}
             </a>
           ))}
         </nav>
         <button
-          className="ml-auto inline-flex min-h-10.5 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-transparent text-[0.94rem] max-xs:px-2.5 xs:px-3.5 nav:hidden"
+          className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-transparent text-ui transition-[border-color,background-color,transform] hover:border-ink hover:bg-bg-2 active:translate-y-px max-xs:px-3 xs:px-4 nav:hidden"
           type="button"
           aria-expanded={menuOpen}
           aria-controls="mnav"
@@ -68,7 +68,7 @@ export function SiteHeader() {
         </button>
         <ThemeToggle />
         <a
-          className={cn(btn({ size: "sm" }), "max-xs:px-2.5 xs:max-cta:px-3")}
+          className={cn(btn({ size: "sm" }), "max-cta:px-3")}
           href={waLink(GENERAL_MSG)}
           target="_blank"
           rel="noopener"
@@ -91,7 +91,7 @@ export function SiteHeader() {
           <a
             key={item.href}
             href={item.href}
-            className="block border-t border-line py-3.5 text-[1.05rem] no-underline"
+            className="block border-t border-line py-3 text-lede no-underline transition-colors hover:text-mat-ink"
           >
             {item.label}
           </a>
