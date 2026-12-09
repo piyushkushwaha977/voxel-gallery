@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Transition, Variants } from "motion/react";
 
 /**
@@ -31,3 +32,15 @@ export const revealChild: Variants = {
   hidden: { opacity: 0, y: 12 },
   shown: { opacity: 1, y: 0, transition: revealTransition },
 };
+
+/**
+ * The CSS entrance the hero uses, for the first screen of the inner pages: it runs
+ * on the first frame without waiting for hydration, and `--i` staggers it by 60ms a
+ * step. motion-safe leaves it off for visitors who ask for less movement.
+ */
+export const ENTER =
+  "motion-safe:animate-hero-in motion-safe:[animation-delay:calc(var(--i,0)*60ms)]";
+
+export function enterStep(i: number): CSSProperties {
+  return { "--i": i } as CSSProperties;
+}

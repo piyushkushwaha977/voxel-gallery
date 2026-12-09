@@ -7,7 +7,8 @@ import {
   getProducts,
   parseFilter,
 } from "@/lib/catalog";
-import { ProductCard } from "@/components/shelf/product-card";
+import { ENTER, enterStep } from "@/lib/motion";
+import { ExploreGrid } from "./explore-grid";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
 
@@ -68,7 +69,7 @@ export async function ExploreResults({
 
   return (
     <>
-      <div className="mb-8 grid gap-4 border-y border-line py-4">
+      <div className={`mb-8 grid gap-4 border-y border-line py-4 ${ENTER}`} style={enterStep(3)}>
         <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">
           <span className={ROW_LABEL} id="explore-cat-label">
             Category
@@ -141,15 +142,9 @@ export async function ExploreResults({
       </div>
 
       {list.length ? (
-        <ul className={`${GRID} m-0 list-none p-0`}>
-          {list.map((p) => (
-            <li key={p.id} className="flex min-w-0 *:flex-auto">
-              <ProductCard product={p} />
-            </li>
-          ))}
-        </ul>
+        <ExploreGrid products={list} />
       ) : (
-        <div className="grid justify-items-center gap-3 rounded-lg border border-dashed border-line-2 px-6 py-16 text-center">
+        <div className="grid justify-items-center gap-3 rounded-lg border border-dashed border-line-2 px-6 py-16 text-center motion-safe:animate-fade-in">
           <p className="font-display text-title">Nothing here matches all of those.</p>
           <p className="text-ink-2">Try fewer filters, or ask me for a custom build.</p>
           <Link
