@@ -19,6 +19,9 @@ import { ProductSpecs } from "@/components/product/product-specs";
 import { ProductCard } from "@/components/shelf/product-card";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
+import { cn } from "@/lib/utils";
+import { ENTER, enterStep } from "@/lib/motion";
+import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal";
 
 /**
  * /products/[slug] — one page per piece.
@@ -71,7 +74,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         aria-labelledby="product-title"
         style={{ "--piece": product.accent } as React.CSSProperties}
       >
-        <nav aria-label="Breadcrumb" className="mb-4">
+        <nav aria-label="Breadcrumb" className={`mb-4 ${ENTER}`} style={enterStep(0)}>
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 font-mono text-micro text-ink-3 uppercase">
             <li>
               <Link href="/explore" className={CRUMB}>
@@ -92,28 +95,40 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         </nav>
 
         <div className="grid items-start gap-column lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          <div className="lg:sticky lg:top-24">
+          <div className={`lg:sticky lg:top-24 ${ENTER}`} style={enterStep(1)}>
             <ProductGallery product={product} images={getGallery(product)} />
           </div>
 
           <div className="grid content-start gap-5">
-            <p className="font-mono text-micro text-ink-3 uppercase">{product.kind}</p>
-            <h1 className="font-display text-h3 text-balance" id="product-title">
+            <p className={`font-mono text-micro text-ink-3 uppercase ${ENTER}`} style={enterStep(2)}>
+              {product.kind}
+            </p>
+            <h1
+              className={`font-display text-h3 text-balance ${ENTER}`}
+              style={enterStep(3)}
+              id="product-title"
+            >
               {product.title}
             </h1>
-            <div className="flex flex-wrap items-baseline gap-3">
+            <div className={`flex flex-wrap items-baseline gap-3 ${ENTER}`} style={enterStep(4)}>
               <span className="font-display text-numeral tabular-nums">
                 {formatPrice(product.price)}
               </span>
               <span className="font-mono text-micro text-ink-3 uppercase">Includes finish</span>
             </div>
-            <p className="max-w-measure-long text-ink-2">{product.desc}</p>
+            <p className={`max-w-measure-long text-ink-2 ${ENTER}`} style={enterStep(5)}>
+              {product.desc}
+            </p>
 
-            <ProductContact product={product} idPrefix="page" />
+            <div className={`grid gap-5 ${ENTER}`} style={enterStep(6)}>
+              <ProductContact product={product} idPrefix="page" />
+            </div>
 
-            <ProductSpecs product={product} />
+            <Reveal>
+              <ProductSpecs product={product} />
+            </Reveal>
 
-            <div className="grid gap-2">
+            <Reveal className="grid gap-2">
               <p className="font-mono text-micro text-ink-3 uppercase">More in</p>
               <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                 <li>
@@ -129,22 +144,37 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
 
             <nav
               aria-label="Other pieces"
               className="flex items-center justify-between gap-3 border-t border-line pt-4"
             >
-              <Link href={productHref(prev)} className={btn({ variant: "ghost", size: "sm" })}>
-                <Icon name="i-arrow" style={{ transform: "scaleX(-1)" }} />
+              <Link
+                href={productHref(prev)}
+                className={cn(btn({ variant: "ghost", size: "sm" }), "group")}
+              >
+                {/* the flip sits on a wrapper so the icon's own transform can nudge it */}
+                <span className="inline-flex -scale-x-100">
+                  <Icon
+                    name="i-arrow"
+                    className="transition-transform duration-240 group-hover:translate-x-1"
+                  />
+                </span>
                 Previous
               </Link>
               <span className="font-mono text-micro tracking-mini text-ink-3 tabular-nums">
                 {position} / {total}
               </span>
-              <Link href={productHref(next)} className={btn({ variant: "ghost", size: "sm" })}>
+              <Link
+                href={productHref(next)}
+                className={cn(btn({ variant: "ghost", size: "sm" }), "group")}
+              >
                 Next
-                <Icon name="i-arrow" />
+                <Icon
+                  name="i-arrow"
+                  className="transition-transform duration-240 group-hover:translate-x-1"
+                />
               </Link>
             </nav>
           </div>
@@ -153,7 +183,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
       {related.length > 0 && (
         <section className="wrap pb-section" aria-labelledby="related-title">
-          <div className="mb-block flex flex-wrap items-end justify-between gap-4">
+          <Reveal className="mb-block flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-h2 text-balance" id="related-title">
               More like this
             </h2>
@@ -161,14 +191,15 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               See every piece
               <Icon name="i-arrow" />
             </Link>
-          </div>
-          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3 xl:gap-6">
+          </Reveal>
+          <RevealList className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3 xl:gap-6">
             {related.map((p) => (
-              <li key={p.id} className="flex min-w-0 *:flex-auto">
+              /* the item carries the reveal so the card keeps its own hover transform */
+              <RevealItem key={p.id} className="flex min-w-0 *:flex-auto">
                 <ProductCard product={p} />
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </RevealList>
         </section>
       )}
     </PageShell>

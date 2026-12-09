@@ -31,7 +31,8 @@ export function ProductGallery({
       >
         {/* The ruler is mapped to the main photo's crop, so it only shows for that one. */}
         {index === 0 ? <Ruler product={product} box={product.sq} /> : <span />}
-        <div className="relative aspect-square">
+        {/* keyed by photo, so switching photos prints the new one in too */}
+        <div key={current.src} className="relative aspect-square motion-safe:animate-print-in">
           <img
             src={current.src}
             srcSet={current.srcSet}

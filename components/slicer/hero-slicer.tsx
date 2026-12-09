@@ -22,8 +22,14 @@ import { WIDE_MQ, WIDE_SIZES, SQUARE_SIZES } from "@/lib/breakpoints";
 
 type Mode = "finished" | "printing" | "slicing" | "preview";
 
-/** A new piece goes on the plate every four seconds. */
-const CYCLE = 4000;
+/**
+ * A new piece goes on the plate every 3.5 seconds. Picking a piece or scrubbing
+ * restarts this clock from zero; it never stops the rotation.
+ */
+const CYCLE = 3500;
+
+/** The print-in after a swap: finishes well inside CYCLE so each piece is seen whole. */
+const PRINT_IN = 2200;
 
 /* The reference's easings, kept exactly: cubic in-out for the slice, sine in-out
    for the print, so the nozzle eases away from the plate and settles at the top. */
@@ -224,16 +230,17 @@ export function HeroSlicer() {
 
   /* ---------- auto rotation ---------- */
   /*
-   * Holds while the pointer is over the vitrine, the slider has keyboard focus, the
-   * hero is off screen, the tab is hidden or the product sheet is open. Picking a
-   * piece or scrubbing stops it for good; the Pause/Play control toggles it.
+   * The rotation never stops on its own. Picking a piece or scrubbing restarts the
+   * 3.5s clock; it only holds while nobody can see it (the hero is off screen, the
+   * tab is hidden, the product sheet covers it) or while a finger or mouse is
+   * actually dragging the slider. The one way to stop it is the Pause control,
+   * which is kept because moving content needs a pause for accessibility (WCAG
+   * 2.2.2), and it stays off for visitors who ask for reduced motion.
    */
   const autoRef = useRef({
     on: true,
     started: false,
     visible: true,
-    hover: false,
-    focus: false,
     elapsed: 0,
     last: 0,
     raf: 0,
@@ -247,8 +254,6 @@ export function HeroSlicer() {
       a.on &&
       a.started &&
       a.visible &&
-      !a.hover &&
-      !a.focus &&
       !draggingRef.current &&
       !document.hidden &&
       !sheetOpenRef.current
@@ -321,9 +326,19 @@ export function HeroSlicer() {
     autoUpdate();
   }, [autoUpdate, preloadNext]);
 
-  const stopAutoForGood = useCallback(() => {
-    if (autoRef.current.on) setAuto(false);
-  }, [setAuto]);
+  /**
+   * The visitor did something with the plate: start the next 3.5s from now, and
+   * start the rotation if the intro had not handed over to it yet.
+   */
+  const restartClock = useCallback(() => {
+    const a = autoRef.current;
+    a.elapsed = 0;
+    a.last = performance.now();
+    a.started = true;
+    progRef.current?.style.setProperty("--prog", "0");
+    if (a.on) preloadNext();
+    autoUpdate();
+  }, [autoUpdate, preloadNext]);
 
   /* ---------- piece changes ---------- */
   const loadPiece = useCallback(
@@ -362,7 +377,7 @@ export function HeroSlicer() {
       finish();
       return;
     }
-    const go = () => tween(0, 1, 2400, "printing", easeInOutSine, finish);
+    const go = () => tween(0, 1, PRINT_IN, "printing", easeInOutSine, finish);
     const img = solidImgRef.current;
     if (img?.decode) img.decode().then(go, go);
     else go();
@@ -371,10 +386,10 @@ export function HeroSlicer() {
   const pickPiece = useCallback(
     (i: number) => {
       touchedRef.current = true;
-      stopAutoForGood();
       loadPiece(i, true);
+      restartClock();
     },
-    [loadPiece, stopAutoForGood],
+    [loadPiece, restartClock],
   );
 
   /*
@@ -427,7 +442,9 @@ export function HeroSlicer() {
           });
         }, 350);
       },
-      { threshold: 0.6 },
+      /* the same threshold the hold uses, so the intro (and the rotation it hands
+         over to) cannot be stuck waiting on a stage that is visible but not 60% so */
+      { threshold: 0.3 },
     );
     seen.observe(stage);
     return () => {
@@ -476,7 +493,7 @@ export function HeroSlicer() {
     stopAnim();
     draggingRef.current = true;
     setDragging(true);
-    stopAutoForGood();
+    autoUpdate();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -494,6 +511,7 @@ export function HeroSlicer() {
     draggingRef.current = false;
     setDragging(false);
     if (pRef.current >= 1) finish();
+    restartClock();
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -525,7 +543,7 @@ export function HeroSlicer() {
     e.preventDefault();
     touchedRef.current = true;
     stopAnim();
-    stopAutoForGood();
+    restartClock();
     p = clamp(p);
     setP(p, p >= 1 ? "finished" : "preview");
   };
@@ -553,18 +571,6 @@ export function HeroSlicer() {
         id="slicer"
         ref={figureRef}
         style={{ "--vbg": product.bg } as React.CSSProperties}
-        onPointerEnter={(e) => {
-          if (e.pointerType === "mouse") {
-            autoRef.current.hover = true;
-            autoUpdate();
-          }
-        }}
-        onPointerLeave={(e) => {
-          if (e.pointerType === "mouse") {
-            autoRef.current.hover = false;
-            autoUpdate();
-          }
-        }}
       >
         <div className={cn(BAR, "flex items-center justify-between gap-4 border-b")}>
           <span>{specLabel}</span>
@@ -680,14 +686,6 @@ export function HeroSlicer() {
             onPointerCancel={endDrag}
             onLostPointerCapture={endDrag}
             onKeyDown={onKeyDown}
-            onFocus={() => {
-              autoRef.current.focus = true;
-              autoUpdate();
-            }}
-            onBlur={() => {
-              autoRef.current.focus = false;
-              autoUpdate();
-            }}
           >
             <span className="ls-track">
               <span className="ls-fill" />
@@ -736,7 +734,7 @@ export function HeroSlicer() {
         <div className="flex min-h-11 items-center justify-between gap-4">
           <p className="font-mono text-micro font-medium text-brass uppercase">On the build plate</p>
           <div className="flex items-center gap-4">
-            {/* Six pieces, four seconds each: the current segment fills with --prog.
+            {/* Six pieces, 3.5 seconds each: the current segment fills with --prog.
                 The thumbnails below carry the same information for assistive tech. */}
             <span className="flex gap-1" aria-hidden="true">
               {PRODUCTS.map((p, i) => (
