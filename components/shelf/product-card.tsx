@@ -4,12 +4,22 @@
 
 import { sqSrc, sqSrcSet, tagLabel, type Product } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
-import { useProductSheet } from "@/components/product-sheet-provider";
+import Link from "next/link";
+import { productHref } from "@/lib/catalog";
+import { useOptionalProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { LikeButton } from "./like-button";
 
+/** The stretched hit area: ::after covers the card, so the whole card is clickable. */
+const OPEN =
+  "m-0 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left no-underline [color:inherit] [font:inherit] after:absolute after:inset-0 after:z-1 after:content-['']";
+
+/**
+ * On the home page the card opens the quick-view sheet. On a page without the sheet
+ * (explore, a product page's "More like this") it is a link to the product's own page.
+ */
 export function ProductCard({ product }: { product: Product }) {
-  const sheet = useProductSheet();
+  const sheet = useOptionalProductSheet();
 
   return (
     <article
@@ -39,15 +49,20 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <p className="font-mono text-micro text-ink-3 uppercase">{product.kind}</p>
         <h3 className="font-display text-title">
-          {/* ::after on this button covers the card, so the whole card is clickable */}
-          <button
-            type="button"
-            data-card-open
-            className="m-0 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left [color:inherit] [font:inherit] after:absolute after:inset-0 after:z-1 after:content-['']"
-            onClick={() => sheet.open(product.id)}
-          >
-            {product.title}
-          </button>
+          {sheet ? (
+            <button
+              type="button"
+              data-card-open
+              className={OPEN}
+              onClick={() => sheet.open(product.id)}
+            >
+              {product.title}
+            </button>
+          ) : (
+            <Link href={productHref(product)} data-card-open className={OPEN}>
+              {product.title}
+            </Link>
+          )}
         </h3>
         <p className="text-ui text-ink-2">{product.blurb}</p>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">

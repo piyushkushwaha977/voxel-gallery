@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import {
   CATS,
@@ -208,6 +209,13 @@ export function Shelf() {
             </div>
           )}
         </motion.div>
+
+        <div className="mt-8 flex justify-center">
+          <Link href="/explore" className={btn({ variant: "ghost" })}>
+            Explore every piece
+            <Icon name="i-arrow" />
+          </Link>
+        </div>
       </div>
     </section>
   );

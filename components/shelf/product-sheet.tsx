@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import Link from "next/link";
 import { Dialog } from "radix-ui";
 import {
   PRODUCTS,
@@ -10,15 +11,13 @@ import {
   sqSrcSet,
   tagLabel,
 } from "@/lib/products";
-import { formatNumber, formatPrice, formatTime, waLink } from "@/lib/format";
-import { instagramDmUrl } from "@/lib/site-config";
-import { useIsTouch } from "@/hooks/use-media-query";
-import { useCopy } from "@/hooks/use-copy";
+import { formatPrice } from "@/lib/format";
+import { productHref } from "@/lib/catalog";
 import { useProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { Ruler } from "@/components/slicer/ruler";
-import { CopyField } from "@/components/copy-field";
-import { LikeButton } from "./like-button";
+import { ProductContact } from "@/components/product/product-contact";
+import { ProductSpecs } from "@/components/product/product-specs";
 import { btn } from "@/lib/button";
 
 /**
@@ -27,28 +26,11 @@ import { btn } from "@/lib/button";
  */
 export function ProductSheet() {
   const { openId, close, step } = useProductSheet();
-  const isTouch = useIsTouch();
-  const copy = useCopy();
 
   const product = openId ? PRODUCTS_BY_ID[openId] : null;
   if (!product) return null;
 
   const position = PRODUCTS.findIndex((p) => p.id === product.id) + 1;
-  const ask = `Hi! I'm interested in No. ${product.no}, ${product.title} (${formatPrice(
-    product.price,
-  )}). Is it available?`;
-
-  const specs: [string, string][] = [
-    ["Height", `${product.h} mm`],
-    ["Base", product.base],
-    ["Material", product.material],
-    ["Layer height", `${product.layer.toFixed(2)} mm`],
-    ["Layers", formatNumber(product.layers)],
-    ["Print time", formatTime(product.mins)],
-    ["Material used", product.used],
-    ["Finish", product.finish],
-    ["Ready in", product.lead],
-  ];
 
   return (
     <Dialog.Root open onOpenChange={(next) => !next && close()}>
@@ -99,59 +81,17 @@ export function ProductSheet() {
                 {product.desc}
               </Dialog.Description>
 
-              <div className="flex flex-wrap gap-3">
-                <a
-                  className={btn()}
-                  href={waLink(ask)}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <Icon name="i-wa" />
-                  Ask about this piece
-                </a>
-                <LikeButton product={product} variant="plain" />
-              </div>
+              <ProductContact product={product} idPrefix="sheet" />
 
-              <div className="grid gap-2">
-                <p className="text-mini text-ink-3">Prefer Instagram or email?</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    className={btn({ variant: "ghost" })}
-                    href={instagramDmUrl(isTouch)}
-                    target="_blank"
-                    rel="noopener"
-                    aria-describedby="sheet-ig-note"
-                    onClick={() => {
-                      void copy(
-                        ask,
-                        null,
-                        "Message copied. Paste it in the Instagram chat.",
-                      );
-                    }}
-                  >
-                    <Icon name="i-ig" />
-                    Instagram
-                  </a>
-                  <CopyField />
-                </div>
-                <p className="max-w-measure text-mini text-ink-3" id="sheet-ig-note">
-                  Instagram can&apos;t fill in a message, so the button copies yours.
-                  Just paste it in the chat.
-                </p>
-              </div>
+              <ProductSpecs product={product} />
 
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] border-t border-line">
-                {specs.map(([term, value]) => (
-                  <div key={term} style={{ display: "contents" }}>
-                    <dt className="flex items-center border-b border-dashed border-line-2 py-3 pr-5 font-mono text-micro text-ink-3 uppercase">
-                      {term}
-                    </dt>
-                    <dd className="border-b border-dashed border-line-2 py-3 text-ui tabular-nums">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <Link
+                href={productHref(product)}
+                className="inline-flex min-h-11 items-center gap-2 justify-self-start font-mono text-micro text-mat-ink uppercase no-underline transition-colors hover:text-ink"
+              >
+                Open the full page
+                <Icon name="i-arrow" className="size-4" />
+              </Link>
 
               <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                 {product.tags.map((t) => (

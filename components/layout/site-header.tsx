@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { GENERAL_MSG, NAV_ITEMS } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { Icon } from "@/components/icons";
@@ -39,22 +40,22 @@ export function SiteHeader() {
     >
       {/* Three mutually exclusive ranges: overlapping max-* variants would race. */}
       <div className="wrap flex min-h-16 items-center max-xs:gap-2 xs:max-cta:gap-3 cta:gap-4">
-        <a
+        <Link
           className="inline-flex min-h-11 items-center text-ink no-underline"
-          href="#top"
+          href="/"
           aria-label="Voxel home"
         >
           <BrandLogo />
-        </a>
+        </Link>
         <nav className="ml-auto hidden gap-0.5 nav:flex" aria-label="Main">
           {NAV_ITEMS.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className="inline-flex min-h-11 items-center rounded-md px-3 text-ui text-ink-2 no-underline transition-[background-color,color] hover:bg-bg-2 hover:text-ink active:bg-line"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <button
@@ -88,13 +89,13 @@ export function SiteHeader() {
         }}
       >
         {NAV_ITEMS.map((item) => (
-          <a
+          <Link
             key={item.href}
             href={item.href}
             className="block border-t border-line py-3 text-lede no-underline transition-colors hover:text-mat-ink"
           >
             {item.label}
-          </a>
+          </Link>
         ))}
       </nav>
     </header>
