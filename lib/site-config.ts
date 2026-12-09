@@ -27,11 +27,16 @@ export function instagramDmUrl(isTouch: boolean): string {
 
 export const GENERAL_MSG = "Hi! I found Voxel and I'd like to ask about an order.";
 
+/*
+ * Rooted at "/" so they work from every page: on the home page "/#shelf" only
+ * scrolls, from /explore it goes home and then scrolls.
+ */
 export const NAV_ITEMS = [
-  { href: "#shelf", label: "Shelf" },
-  { href: "#custom", label: "Custom builds" },
-  { href: "#how", label: "How it works" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/explore", label: "Explore" },
+  { href: "/#shelf", label: "Shelf" },
+  { href: "/#custom", label: "Custom builds" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#faq", label: "FAQ" },
 ] as const;
 
 export const FOOTER = {

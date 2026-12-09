@@ -27,6 +27,11 @@ export function useProductSheet(): SheetApi {
   return ctx;
 }
 
+/** The sheet if this page has one, or null on pages without it (explore, product). */
+export function useOptionalProductSheet(): SheetApi | null {
+  return useContext(Ctx);
+}
+
 const HASH_PREFIX = "#piece-";
 
 /**
