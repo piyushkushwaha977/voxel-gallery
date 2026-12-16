@@ -12,13 +12,14 @@ import { searchCategories, searchProducts } from "@/lib/search";
 import { formatPrice, waLink } from "@/lib/format";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
+import { usePrefersReducedMotion } from "@/hooks/use-media-query";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
 
 /*
- * The site-wide search: a button in the header (an icon on smaller screens, a
- * field-shaped button from `wide` up) opens this panel. Full screen on a phone, a
+ * The site-wide search: a button in the header (an icon on a phone, a field-shaped
+ * button from `sm` up) opens this panel. Full screen on a phone, a
  * floating panel above that. It suggests as you type: pieces with their photo and
  * price, matching categories, and a last row that opens every result on /explore.
  * With nothing typed it offers recent searches, plain-language starting points and
@@ -42,8 +43,41 @@ type Option = {
   remember?: string;
 };
 
-/** Header trigger. An icon below `wide`, a field-shaped button from `wide` up. */
-export function SearchTrigger({ className }: { className?: string }) {
+/** What the header field cycles through: each one finds something on the shelf. */
+const TEASERS = ["dragons", "action figures", "lamps", "keychains", "gifts", "wall frames"];
+const TEASER_MS = 2600;
+
+/**
+ * A thin rule in the current piece's colour along the bottom of a search field,
+ * drawn in by the caller's hover or focus variant. The accent tints rules, never
+ * text, so it needs no contrast tuning.
+ */
+const ACCENT_RULE =
+  "after:pointer-events-none after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-stage-accent after:transition-transform after:duration-240 after:content-['']";
+
+/** The search icon on a small block of the site's mat colour, shared with the panel. */
+const ICON_TILE = "grid shrink-0 place-items-center rounded-sm bg-mat text-on-mat";
+
+/**
+ * Header trigger. An icon on a phone; a field-shaped button from `sm` up that
+ * suggests what to look for. `fieldClassName` places the field in the header row.
+ */
+export function SearchTrigger({
+  className,
+  fieldClassName,
+}: {
+  className?: string;
+  fieldClassName?: string;
+}) {
+  const reduced = usePrefersReducedMotion();
+  const [teaser, setTeaser] = useState(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    const id = window.setInterval(() => setTeaser((i) => (i + 1) % TEASERS.length), TEASER_MS);
+    return () => window.clearInterval(id);
+  }, [reduced]);
+
   return (
     <>
       <button
@@ -53,7 +87,7 @@ export function SearchTrigger({ className }: { className?: string }) {
         title="Search pieces"
         onClick={openSearch}
         className={cn(
-          "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line-2 bg-transparent p-0 text-ink transition-[border-color,background-color,transform] hover:border-ink hover:bg-bg-2 active:translate-y-px wide:hidden",
+          "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-bg-2 p-0 text-ink transition-[border-color,background-color,transform] hover:border-ink active:translate-y-px sm:hidden",
           className,
         )}
       >
@@ -62,12 +96,33 @@ export function SearchTrigger({ className }: { className?: string }) {
       <button
         type="button"
         aria-haspopup="dialog"
+        // a fixed name: the line below changes every few seconds
+        aria-label="Search pieces"
         onClick={openSearch}
-        className="hidden min-h-11 w-56 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-surface px-3 text-left text-ui text-ink-3 transition-[border-color,background-color,transform] hover:border-ink active:translate-y-px wide:inline-flex"
+        className={cn(
+          "group relative hidden min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border border-line bg-bg-2 py-1 pr-2 pl-1 text-left text-ui transition-[border-color,background-color,box-shadow,transform] hover:border-line-2 hover:bg-surface hover:shadow-e1 active:translate-y-px sm:flex",
+          ACCENT_RULE,
+          "hover:after:scale-x-100 focus-visible:after:scale-x-100",
+          fieldClassName,
+        )}
       >
-        <Icon name="i-search" className="text-ink-2" />
-        <span className="flex-1">Search pieces</span>
-        <kbd className="rounded-sm border border-line-2 px-2 font-mono text-micro text-ink-3">/</kbd>
+        <span className={cn(ICON_TILE, "size-9")}>
+          <Icon name="i-search" />
+        </span>
+        <span className="flex min-w-0 flex-1 items-baseline gap-1 overflow-hidden" aria-hidden="true">
+          <span className="text-ink-3">Search</span>
+          {reduced ? (
+            <span className="truncate text-ink-2">pieces</span>
+          ) : (
+            // keyed, so each word rises in from below the line
+            <span key={teaser} className="truncate font-medium text-ink-2 motion-safe:animate-sheet-up">
+              {TEASERS[teaser]}
+            </span>
+          )}
+        </span>
+        <kbd className="rounded-sm border border-line-2 bg-surface px-2 font-mono text-micro text-ink-3 transition-colors group-hover:border-ink-3 max-nav:hidden">
+          /
+        </kbd>
       </button>
     </>
   );
@@ -209,8 +264,17 @@ export function SiteSearch() {
             onSubmit={onSubmit}
             className="flex items-center gap-2 border-b border-line p-3"
           >
-            <div className="relative flex min-h-13 flex-1 items-center rounded-md border border-line-2 bg-bg transition-[border-color] focus-within:border-ink">
-              <Icon name="i-search" className="pointer-events-none absolute left-4 text-ink-3" />
+            {/* Opening the panel focuses the field, so its rule draws in as it opens. */}
+            <div
+              className={cn(
+                "relative flex min-h-13 flex-1 items-center rounded-md border border-line bg-bg-2 transition-[border-color,background-color] focus-within:border-ink focus-within:bg-surface",
+                ACCENT_RULE,
+                "focus-within:after:scale-x-100",
+              )}
+            >
+              <span className={cn(ICON_TILE, "pointer-events-none absolute left-1 size-11")}>
+                <Icon name="i-search" />
+              </span>
               <input
                 id="site-search-input"
                 type="search"
@@ -232,7 +296,7 @@ export function SiteSearch() {
                   setActive(-1);
                 }}
                 onKeyDown={onKeyDown}
-                className="min-h-13 w-full min-w-0 appearance-none rounded-md border-0 bg-transparent py-0 pr-12 pl-12 text-body text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
+                className="min-h-13 w-full min-w-0 appearance-none rounded-md border-0 bg-transparent py-0 pr-12 pl-16 text-body text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
               />
               {q && (
                 <button

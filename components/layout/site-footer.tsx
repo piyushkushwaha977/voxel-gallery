@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FOOTER, IG_PROFILE, NAV_ITEMS } from "@/lib/site-config";
+import { FOOTER, FOOTER_LINKS, IG_PROFILE } from "@/lib/site-config";
 
 export function SiteFooter() {
   return (
@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pt-3 pb-8 text-mini text-ink-3">
         <span>{FOOTER.copyright}</span>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
-          {NAV_ITEMS.map((item) => (
+          {FOOTER_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}

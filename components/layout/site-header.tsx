@@ -2,18 +2,33 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { GENERAL_MSG, NAV_ITEMS } from "@/lib/site-config";
+import { usePathname } from "next/navigation";
+import { GENERAL_MSG, LOGIN_HREF, NAV_ITEMS } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { BrandLogo } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 import { SearchTrigger, SiteSearch, openSearch } from "@/components/search/site-search";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
 
+/** The phone menu gives every row an icon; the desktop nav stays words only. */
+const MENU_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], IconName> = {
+  "/explore": "i-compass",
+  "/#shelf": "i-shelf",
+};
+
+/** A row of the phone menu: an icon on a tile, then the label. */
+const MENU_ROW =
+  "group flex w-full cursor-pointer items-center gap-4 border-0 border-t border-line bg-transparent px-0 py-2 text-left text-lede text-ink no-underline transition-colors hover:text-mat-ink";
+const MENU_TILE =
+  "grid size-10 shrink-0 place-items-center rounded-md bg-bg-2 text-ink-2 transition-colors group-hover:bg-mat group-hover:text-on-mat group-aria-[current=page]:bg-mat group-aria-[current=page]:text-on-mat";
+
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const current = (href: string) => (href === pathname ? "page" : undefined);
 
   /* The border appears as soon as the page moves, so the bar separates from the grid. */
   useEffect(() => {
@@ -48,20 +63,21 @@ export function SiteHeader() {
         >
           <BrandLogo />
         </Link>
-        <nav className="ml-auto hidden gap-0.5 nav:flex" aria-label="Main">
+        <nav className="hidden gap-1 nav:flex" aria-label="Main">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-ui text-ink-2 no-underline transition-[background-color,color] hover:bg-bg-2 hover:text-ink active:bg-line"
+              aria-current={current(item.href)}
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-ui text-ink-2 no-underline transition-[background-color,color] hover:bg-bg-2 hover:text-ink active:bg-line aria-[current=page]:bg-bg-2 aria-[current=page]:text-ink"
             >
               {item.label}
             </Link>
           ))}
         </nav>
-        {/* Below `nav` the search icon takes the push to the right; the theme toggle
-            moves into the menu there, so four controls still fit at 320px. */}
-        <SearchTrigger className="max-nav:ml-auto" />
+        {/* On a phone the search icon takes the push to the right; from `sm` up the
+            field fills the middle of the bar and centres itself in what is left. */}
+        <SearchTrigger className="ml-auto" fieldClassName="mx-auto sm:max-nav:max-w-md nav:max-w-lg" />
         <button
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-transparent text-ui transition-[border-color,background-color,transform] hover:border-ink hover:bg-bg-2 active:translate-y-px max-xs:px-3 xs:px-4 nav:hidden"
           type="button"
@@ -72,15 +88,26 @@ export function SiteHeader() {
           {menuOpen ? "Close" : "Menu"}
         </button>
         <ThemeToggle className="max-nav:hidden" />
+        <Link
+          href={LOGIN_HREF}
+          aria-current={current(LOGIN_HREF)}
+          className={cn(
+            btn({ variant: "ghost", size: "sm" }),
+            "aria-[current=page]:border-ink max-nav:hidden",
+          )}
+        >
+          Log in
+        </Link>
+        {/* The label gives way where the search field needs the room. */}
         <a
-          className={cn(btn({ size: "sm" }), "max-cta:px-3 nav:max-lg:px-3")}
+          className={cn(btn({ size: "sm" }), "max-cta:px-3 sm:max-lg:px-3")}
           href={waLink(GENERAL_MSG)}
           target="_blank"
           rel="noopener"
           aria-label="Ask on WhatsApp"
         >
           <Icon name="i-wa" />
-          <span className="max-cta:hidden nav:max-lg:hidden">WhatsApp</span>
+          <span className="max-cta:hidden sm:max-lg:hidden">WhatsApp</span>
         </a>
       </div>
       <nav
@@ -99,22 +126,38 @@ export function SiteHeader() {
             setMenuOpen(false);
             openSearch();
           }}
-          className="flex w-full cursor-pointer items-center gap-3 border-0 border-t border-line bg-transparent px-0 py-3 text-left text-lede text-ink transition-colors hover:text-mat-ink"
+          // from `sm` up the search field is already in the bar
+          className={cn(MENU_ROW, "sm:hidden")}
         >
-          <Icon name="i-search" />
+          <span className={MENU_TILE}>
+            <Icon name="i-search" />
+          </span>
           Search pieces
         </button>
         {NAV_ITEMS.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className="block border-t border-line py-3 text-lede no-underline transition-colors hover:text-mat-ink"
+            aria-current={current(item.href)}
+            className={MENU_ROW}
           >
+            <span className={MENU_TILE}>
+              <Icon name={MENU_ICONS[item.href]} />
+            </span>
             {item.label}
           </Link>
         ))}
-        <div className="flex items-center justify-between border-t border-line pt-3">
-          <span className="text-lede">Theme</span>
+        <Link href={LOGIN_HREF} aria-current={current(LOGIN_HREF)} className={MENU_ROW}>
+          <span className={MENU_TILE}>
+            <Icon name="i-user" />
+          </span>
+          Log in
+        </Link>
+        <div className="flex items-center gap-4 border-t border-line pt-3">
+          <span className={MENU_TILE}>
+            <Icon name="i-contrast" />
+          </span>
+          <span className="flex-1 text-lede">Theme</span>
           <ThemeToggle />
         </div>
       </nav>

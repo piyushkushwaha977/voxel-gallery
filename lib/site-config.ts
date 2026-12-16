@@ -30,14 +30,23 @@ export const GENERAL_MSG = "Hi! I found Voxel and I'd like to ask about an order
 /*
  * Rooted at "/" so they work from every page: on the home page "/#shelf" only
  * scrolls, from /explore it goes home and then scrolls.
+ *
+ * The header carries only the two ways into the pieces; the home page's other
+ * sections are one scroll away there, and the footer still links every one.
  */
 export const NAV_ITEMS = [
   { href: "/explore", label: "Explore" },
   { href: "/#shelf", label: "Shelf" },
+] as const;
+
+export const FOOTER_LINKS = [
+  ...NAV_ITEMS,
   { href: "/#custom", label: "Custom builds" },
   { href: "/#how", label: "How it works" },
   { href: "/#faq", label: "FAQ" },
 ] as const;
+
+export const LOGIN_HREF = "/login";
 
 export const FOOTER = {
   copyright: "© 2026 Voxel · 3D prints, finished by hand",

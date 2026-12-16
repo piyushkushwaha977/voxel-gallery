@@ -16,7 +16,11 @@ export type IconName =
   | "i-filter"
   | "i-grid"
   | "i-rows"
-  | "i-clock";
+  | "i-clock"
+  | "i-compass"
+  | "i-shelf"
+  | "i-user"
+  | "i-contrast";
 
 /** Renders one icon from the sprite below. */
 export function Icon({
@@ -187,6 +191,29 @@ export function IconSprite() {
           <circle cx="12" cy="12" r="8" />
           <path d="M12 7.5V12l3 2" />
         </g>
+      </symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="8.4" />
+          <path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z" />
+        </g>
+      </symbol>
+      <symbol id="i-shelf" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.6 18.4h16.8M6.8 18.4v2.4M17.2 18.4v2.4" />
+          <rect x="5.4" y="5" width="4.6" height="13.4" rx="1" />
+          <circle cx="15.4" cy="14.4" r="4" />
+        </g>
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <circle cx="12" cy="8.4" r="3.8" />
+          <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+        </g>
+      </symbol>
+      <symbol id="i-contrast" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M12 3.8a8.2 8.2 0 0 1 0 16.4Z" fill="currentColor" />
       </symbol>
     </svg>
   );
