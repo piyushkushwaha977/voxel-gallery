@@ -96,7 +96,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
         <div className="grid items-start gap-column lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <div className={`lg:sticky lg:top-24 ${ENTER}`} style={enterStep(1)}>
-            <ProductGallery product={product} images={getGallery(product)} />
+            <ProductGallery product={product} gallery={getGallery(product)} />
           </div>
 
           <div className="grid content-start gap-5">

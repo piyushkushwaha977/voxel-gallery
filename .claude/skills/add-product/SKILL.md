@@ -31,6 +31,8 @@ Add one `RawProduct` object to `RAW` (it is `Omit<Product, "layers">` — never 
 | `base`, `material`, `used`, `finish`, `lead` | display strings, e.g. `"Ø 80 mm round base"`, `"Resin"`, `"210 ml resin"`, `"Hand-painted, satin varnish"`, `"10 to 14 days"` |
 | `layer` | layer height in mm (e.g. `0.05`, `0.2`) |
 | `mins` | print time in minutes |
+| `photos` | optional `{ file, alt }[]`, any number of extra photos for the product page's strip, after the main one |
+| `video` | optional `{ file, alt, poster? }`, at most one clip; it plays with sound in the product page's vitrine |
 
 Keep the field order of the existing entries so diffs stay readable.
 
@@ -46,6 +48,17 @@ Four WebP files per product in `public/img/`, named off `img`:
 ```
 
 `sqSrc`/`sqSrcSet`/`wideSrcSet` in `lib/products.ts` build the `srcSet` from those names, and the markup uses a plain `<img>` with an `eslint-disable` for `@next/next/no-img-element` — `next/image` is intentionally not used. All four files must exist or the card renders broken.
+
+## Product-page media (optional)
+
+```
+public/img/gallery/<file>-560.webp   square, thumbnail strip
+public/img/gallery/<file>-896.webp   square, vitrine
+public/video/<file>.mp4              H.264, 720p, short; keep its audio
+public/video/<poster>.webp           optional still; without it the clip's first frame shows
+```
+
+`getGallery()` in `lib/catalog.ts` builds the paths. Record the source and license of any stock file in `public/CREDITS.md`.
 
 ## Checks
 

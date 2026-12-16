@@ -92,28 +92,64 @@ export async function getCategoryCounts(): Promise<Record<"all" | CategoryId, nu
 }
 
 export type GalleryImage = {
+  kind: "image";
   src: string;
   srcSet: string;
+  /** Small square for the thumbnail strip. */
+  thumb: string;
   alt: string;
   width: number;
   height: number;
 };
 
+export type GalleryVideo = {
+  kind: "video";
+  src: string;
+  poster: string | null;
+  alt: string;
+};
+
+export type Gallery = {
+  /** The main photo first, then any extra photos. */
+  images: GalleryImage[];
+  video: GalleryVideo | null;
+};
+
 /**
- * Photos for the detail page's gallery. Each sample piece has one photo for now; the
- * Prisma model will give a product many (a ProductImage table), and the gallery shows
- * its thumbnail strip as soon as there is more than one.
+ * Media for the detail page: the main photo, then the extra photos, plus at most one
+ * clip. The Prisma model will give these their own tables (ProductImage,
+ * ProductVideo); the page keeps calling this.
  */
-export function getGallery(product: Product): GalleryImage[] {
-  return [
-    {
-      src: sqSrc(product, 896),
-      srcSet: sqSrcSet(product),
-      alt: product.alt,
+export function getGallery(product: Product): Gallery {
+  const main: GalleryImage = {
+    kind: "image",
+    src: sqSrc(product, 896),
+    srcSet: sqSrcSet(product),
+    thumb: sqSrc(product, 560),
+    alt: product.alt,
+    width: 896,
+    height: 896,
+  };
+  const extras = (product.photos ?? []).map(
+    (ph): GalleryImage => ({
+      kind: "image",
+      src: `/img/gallery/${ph.file}-896.webp`,
+      srcSet: `/img/gallery/${ph.file}-560.webp 560w, /img/gallery/${ph.file}-896.webp 896w`,
+      thumb: `/img/gallery/${ph.file}-560.webp`,
+      alt: ph.alt,
       width: 896,
       height: 896,
-    },
-  ];
+    }),
+  );
+  const video: GalleryVideo | null = product.video
+    ? {
+        kind: "video",
+        src: `/video/${product.video.file}.mp4`,
+        poster: product.video.poster ? `/video/${product.video.poster}.webp` : null,
+        alt: product.video.alt,
+      }
+    : null;
+  return { images: [main, ...extras], video };
 }
 
 /* ---------- URL <-> filter ---------- */
