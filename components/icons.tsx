@@ -11,7 +11,12 @@ export type IconName =
   | "i-down"
   | "i-updown"
   | "i-close"
-  | "i-heart";
+  | "i-heart"
+  | "i-search"
+  | "i-filter"
+  | "i-grid"
+  | "i-rows"
+  | "i-clock";
 
 /** Renders one icon from the sprite below. */
 export function Icon({
@@ -149,6 +154,39 @@ export function IconSprite() {
       </symbol>
       <symbol id="i-heart" viewBox="0 0 24 24">
         <path d="M12 20.3s-7.6-4.6-7.6-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.6 2.7c0 5.6-7.6 10.2-7.6 10.2Z" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <circle cx="10.5" cy="10.5" r="6.2" />
+          <path d="m15.2 15.2 4.8 4.8" />
+        </g>
+      </symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        </g>
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" />
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" />
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" />
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+        </g>
+      </symbol>
+      <symbol id="i-rows" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <rect x="4" y="4" width="16" height="6.5" rx="1.2" />
+          <rect x="4" y="13.5" width="16" height="6.5" rx="1.2" />
+        </g>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7.5V12l3 2" />
+        </g>
       </symbol>
     </svg>
   );

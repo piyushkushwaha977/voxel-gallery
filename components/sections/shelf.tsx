@@ -14,6 +14,7 @@ import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
 import { useLikes } from "@/hooks/use-likes";
 import { ProductCard } from "@/components/shelf/product-card";
 import { Icon } from "@/components/icons";
+import { openSearch } from "@/components/search/site-search";
 import { btn } from "@/lib/button";
 
 /* A filter row: scrolls sideways on phones with a fade that says "more", wraps from md. */
@@ -94,6 +95,17 @@ export function Shelf() {
             different size, colour or finish.
           </p>
         </motion.div>
+
+        {/* Phones: the whole catalogue is one search away (the header icon is small). */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={openSearch}
+          className="mb-4 flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-md border border-line-2 bg-surface px-4 text-left text-ui text-ink-3 transition-[border-color,transform] hover:border-ink active:translate-y-px md:hidden"
+        >
+          <Icon name="i-search" className="text-ink-2" />
+          Search all pieces
+        </button>
 
         <div className="mb-8 grid gap-4 border-y border-line py-4">
           <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">

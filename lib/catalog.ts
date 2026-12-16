@@ -9,6 +9,8 @@ import {
   type Product,
   type TagId,
 } from "./products";
+import { searchProducts } from "./search";
+import { formatPrice } from "./format";
 
 /**
  * The catalogue's read API: every page asks here for products, never at PRODUCTS
@@ -32,17 +34,41 @@ export const SORTS: { value: SortKey; label: string }[] = [
   { value: "price-desc", label: "Price, high to low" },
 ];
 
+/** Budget ceilings in rupees, shown as "Under ₹1,000" and so on. */
+export const PRICE_CAPS = [1000, 2500, 3500] as const;
+export type PriceCap = (typeof PRICE_CAPS)[number];
+
 export type ProductFilter = {
   cat?: CategoryId;
   /** A piece has to carry every tag listed, so each tag narrows further. */
   tags?: TagId[];
   sort?: SortKey;
+  /** Free text, matched by lib/search.ts. With "featured", results come best match first. */
+  q?: string;
+  /** Only pieces priced below this. */
+  max?: PriceCap;
 };
 
+/**
+ * Plain-language ways in, for a visitor who does not know the catalogue's words yet.
+ * Each is just a filter, so it needs nothing new in the data.
+ */
+export const INTENTS: { label: string; filter: ProductFilter }[] = [
+  { label: "A gift", filter: { tags: ["gift"] } },
+  { label: "Under ₹1,000", filter: { max: 1000 } },
+  { label: "Anime fans", filter: { tags: ["anime"] } },
+  { label: "Lights up", filter: { cat: "lamps" } },
+  { label: "For my desk", filter: { cat: "desk" } },
+  { label: "Most loved", filter: { sort: "likes" } },
+];
+
 export async function getProducts(filter: ProductFilter = {}): Promise<Product[]> {
-  const { cat, tags = [], sort = "featured" } = filter;
-  const list = PRODUCTS.filter(
-    (p) => (!cat || p.cat === cat) && tags.every((t) => p.tags.includes(t)),
+  const { cat, tags = [], sort = "featured", q, max } = filter;
+  const list = searchProducts(PRODUCTS, q).filter(
+    (p) =>
+      (!cat || p.cat === cat) &&
+      tags.every((t) => p.tags.includes(t)) &&
+      (!max || p.price < max),
   );
   if (sort === "likes") list.sort((a, b) => b.likes - a.likes);
   else if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
@@ -89,6 +115,29 @@ export async function getCategoryCounts(): Promise<Record<"all" | CategoryId, nu
   for (const p of PRODUCTS) counts[p.cat] += 1;
   counts.all = PRODUCTS.length;
   return counts;
+}
+
+export type CategoryCover = {
+  id: CategoryId;
+  label: string;
+  count: number;
+  /** The first piece in the category, whose photo stands for it. */
+  cover: Product;
+};
+
+/**
+ * One tile per category that has anything in it, pictured by its first piece: a
+ * visitor who does not know the words "Miniature" or "Desk piece" can see them.
+ * Synchronous, because the search suggestions in the browser use it as well.
+ */
+export function categoryCovers(): CategoryCover[] {
+  return CATS.flatMap((c) => {
+    if (c.id === "all") return [];
+    const inCat = PRODUCTS.filter((p) => p.cat === c.id);
+    return inCat.length
+      ? [{ id: c.id as CategoryId, label: c.label, count: inCat.length, cover: inCat[0] }]
+      : [];
+  });
 }
 
 export type GalleryImage = {
@@ -157,6 +206,10 @@ export function getGallery(product: Product): Gallery {
 const CAT_IDS = new Set<string>(CATS.map((c) => c.id).filter((id) => id !== "all"));
 const TAG_IDS = new Set<string>(TAGS.map((t) => t.id));
 const SORT_KEYS = new Set<string>(SORTS.map((s) => s.value));
+const CAP_KEYS = new Set<string>(PRICE_CAPS.map(String));
+
+/** Longest search kept from a URL. */
+const MAX_Q = 60;
 
 type RawParams = { [key: string]: string | string[] | undefined };
 
@@ -167,22 +220,39 @@ const asList = (v: string | string[] | undefined) =>
  * Reads /explore?cat=figures&tag=anime&tag=painted&sort=likes into a filter. Anything
  * unknown in the URL is dropped rather than trusted.
  */
-export function parseFilter(params: RawParams): {
+/** A filter as read from the URL: tags and sort always present. */
+export type ExploreFilter = {
   cat?: CategoryId;
   tags: TagId[];
   sort: SortKey;
-} {
+  q?: string;
+  max?: PriceCap;
+};
+
+/** How many of the filters (not the search, not the order) are in force. */
+export function activeCount(f: ExploreFilter): number {
+  return (f.cat ? 1 : 0) + f.tags.length + (f.max ? 1 : 0);
+}
+
+export const budgetLabel = (cap: PriceCap) => `Under ${formatPrice(cap)}`;
+
+export function parseFilter(params: RawParams): ExploreFilter {
   const cat = asList(params.cat).find((c) => CAT_IDS.has(c)) as CategoryId | undefined;
   const tags = [...new Set(asList(params.tag).filter((t) => TAG_IDS.has(t)))] as TagId[];
   const sort = (asList(params.sort).find((s) => SORT_KEYS.has(s)) ?? "featured") as SortKey;
-  return { cat, tags, sort };
+  const q = asList(params.q)[0]?.replace(/\s+/g, " ").trim().slice(0, MAX_Q) || undefined;
+  const maxRaw = asList(params.max).find((m) => CAP_KEYS.has(m));
+  const max = maxRaw ? (Number(maxRaw) as PriceCap) : undefined;
+  return { cat, tags, sort, q, max };
 }
 
 /** The reverse of parseFilter: builds the /explore URL for a filter. */
 export function exploreHref(filter: ProductFilter = {}): string {
   const qs = new URLSearchParams();
+  if (filter.q) qs.set("q", filter.q);
   if (filter.cat) qs.set("cat", filter.cat);
   for (const t of filter.tags ?? []) qs.append("tag", t);
+  if (filter.max) qs.set("max", String(filter.max));
   if (filter.sort && filter.sort !== "featured") qs.set("sort", filter.sort);
   const s = qs.toString();
   return s ? `/explore?${s}` : "/explore";

@@ -9,6 +9,7 @@ import { productHref } from "@/lib/catalog";
 import { useOptionalProductSheet } from "@/components/product-sheet-provider";
 import { Icon } from "@/components/icons";
 import { LikeButton } from "./like-button";
+import { cn } from "@/lib/utils";
 
 /** The stretched hit area: ::after covers the card, so the whole card is clickable. */
 const OPEN =
@@ -17,8 +18,14 @@ const OPEN =
 /**
  * On the home page the card opens the quick-view sheet. On a page without the sheet
  * (explore, a product page's "More like this") it is a link to the product's own page.
+ *
+ * `compact` is explore's two-up phone grid: below `sm` the card keeps only what helps
+ * you choose at a glance (photo, kind, name, price) and drops the rest. From `sm` up
+ * it is the normal card, so the flag changes nothing on larger screens.
  */
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
+  /** Hidden in the compact phone card. */
+  const full = compact ? "max-sm:hidden" : undefined;
   const sheet = useOptionalProductSheet();
 
   return (
@@ -32,7 +39,11 @@ export function ProductCard({ product }: { product: Product }) {
         <img
           src={sqSrc(product, 560)}
           srcSet={sqSrcSet(product)}
-          sizes="(min-width:1024px) 400px, (min-width:600px) 50vw, 100vw"
+          sizes={
+            compact
+              ? "(min-width:1024px) 400px, 50vw"
+              : "(min-width:1024px) 400px, (min-width:600px) 50vw, 100vw"
+          }
           width={560}
           height={560}
           loading="lazy"
@@ -40,15 +51,15 @@ export function ProductCard({ product }: { product: Product }) {
           alt={product.alt}
           className="size-full object-cover transition-transform duration-520 group-hover:scale-[1.04]"
         />
-        <span className="absolute top-5 left-4 font-mono text-micro text-on-vitrine-2 uppercase">No. {product.no}</span>
+        <span className={cn("absolute top-5 left-4 font-mono text-micro text-on-vitrine-2 uppercase", full)}>No. {product.no}</span>
         <LikeButton product={product} variant="glass" />
-        <span className="absolute bottom-3 left-3 max-w-[calc(100%-24px)] truncate rounded-sm bg-vitrine-glass px-2 py-1 font-mono text-micro text-on-vitrine uppercase backdrop-blur-sm">
+        <span className={cn("absolute bottom-3 left-3 max-w-[calc(100%-24px)] truncate rounded-sm bg-vitrine-glass px-2 py-1 font-mono text-micro text-on-vitrine uppercase backdrop-blur-sm", full)}>
           H {product.h} mm · {product.material}
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className={cn("flex flex-1 flex-col gap-3 p-5", compact && "max-sm:gap-2 max-sm:p-3")}>
         <p className="font-mono text-micro text-ink-3 uppercase">{product.kind}</p>
-        <h3 className="font-display text-title">
+        <h3 className={cn("font-display text-title", compact && "max-sm:text-ui")}>
           {sheet ? (
             <button
               type="button"
@@ -64,17 +75,17 @@ export function ProductCard({ product }: { product: Product }) {
             </Link>
           )}
         </h3>
-        <p className="text-ui text-ink-2">{product.blurb}</p>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <p className={cn("text-ui text-ink-2", full)}>{product.blurb}</p>
+        <ul className={cn("m-0 flex list-none flex-wrap gap-2 p-0", full)}>
           {product.tags.map((t) => (
             <li key={t} className="rounded-sm border border-line-2 px-2 py-1 font-mono text-micro text-ink-2 uppercase">
               {tagLabel(t)}
             </li>
           ))}
         </ul>
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-line-2 pt-4">
-          <span className="font-display text-numeral tabular-nums">{formatPrice(product.price)}</span>
-          <span className="inline-flex items-center gap-1 font-mono text-micro text-mat-ink uppercase" aria-hidden="true">
+        <div className={cn("mt-auto flex items-center justify-between gap-3 border-t border-dashed border-line-2 pt-4", compact && "max-sm:pt-2")}>
+          <span className={cn("font-display text-numeral tabular-nums", compact && "max-sm:text-body")}>{formatPrice(product.price)}</span>
+          <span className={cn("inline-flex items-center gap-1 font-mono text-micro text-mat-ink uppercase", full)} aria-hidden="true">
             Details
             <Icon
               name="i-arrow"

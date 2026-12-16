@@ -57,3 +57,5 @@ export const STUDIO_SPECS = [
 
 export const LIKE_STORAGE_KEY = "voxel-likes";
 export const THEME_STORAGE_KEY = "voxel-theme";
+export const RECENT_SEARCH_KEY = "voxel-recent-searches";
+export const EXPLORE_VIEW_KEY = "voxel-explore-view";

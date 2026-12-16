@@ -42,7 +42,11 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
                 Everything off the printer so far.
               </h1>
             </div>
-            <p className={`max-w-measure text-ink-2 text-pretty ${ENTER}`} style={enterStep(2)}>
+            {/* On a phone the intro gives way, so the search and the pieces come sooner. */}
+            <p
+              className={`max-w-measure text-ink-2 text-pretty max-sm:hidden ${ENTER}`}
+              style={enterStep(2)}
+            >
               Every piece here can be printed again, as shown or in your own size, colour
               or finish. Open one for its specs, its print time and a way to ask about it.
             </p>
