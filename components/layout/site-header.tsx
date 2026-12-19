@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UserButton, useAuth } from "@clerk/nextjs";
 import { GENERAL_MSG, LOGIN_HREF, NAV_ITEMS } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { Icon, type IconName } from "@/components/icons";
@@ -29,6 +30,11 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const current = (href: string) => (href === pathname ? "page" : undefined);
+  /* Not Clerk's <Show>: it renders nothing until Clerk has loaded, so "Log in" would
+     blink out on every page load. Signed out is the default; the account button
+     replaces it only once Clerk confirms a session. */
+  const { isLoaded, isSignedIn } = useAuth();
+  const signedIn = isLoaded && isSignedIn;
 
   /* The border appears as soon as the page moves, so the bar separates from the grid. */
   useEffect(() => {
@@ -88,16 +94,21 @@ export function SiteHeader() {
           {menuOpen ? "Close" : "Menu"}
         </button>
         <ThemeToggle className="max-nav:hidden" />
-        <Link
-          href={LOGIN_HREF}
-          aria-current={current(LOGIN_HREF)}
-          className={cn(
-            btn({ variant: "ghost", size: "sm" }),
-            "aria-[current=page]:border-ink max-nav:hidden",
-          )}
-        >
-          Log in
-        </Link>
+        {signedIn ? (
+          // in the bar at every width: the phone menu has no account row once signed in
+          <UserButton appearance={{ elements: { userButtonTrigger: "size-11 justify-center rounded-md" } }} />
+        ) : (
+          <Link
+            href={LOGIN_HREF}
+            aria-current={current(LOGIN_HREF)}
+            className={cn(
+              btn({ variant: "ghost", size: "sm" }),
+              "aria-[current=page]:border-ink max-nav:hidden",
+            )}
+          >
+            Log in
+          </Link>
+        )}
         {/* The label gives way where the search field needs the room. */}
         <a
           className={cn(btn({ size: "sm" }), "max-cta:px-3 sm:max-lg:px-3")}
@@ -147,12 +158,14 @@ export function SiteHeader() {
             {item.label}
           </Link>
         ))}
-        <Link href={LOGIN_HREF} aria-current={current(LOGIN_HREF)} className={MENU_ROW}>
-          <span className={MENU_TILE}>
-            <Icon name="i-user" />
-          </span>
-          Log in
-        </Link>
+        {!signedIn && (
+          <Link href={LOGIN_HREF} aria-current={current(LOGIN_HREF)} className={MENU_ROW}>
+            <span className={MENU_TILE}>
+              <Icon name="i-user" />
+            </span>
+            Log in
+          </Link>
+        )}
         <div className="flex items-center gap-4 border-t border-line pt-3">
           <span className={MENU_TILE}>
             <Icon name="i-contrast" />

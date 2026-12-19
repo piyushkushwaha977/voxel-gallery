@@ -1,6 +1,10 @@
+/* Clerk's components inject their styles into `clerk` (cssLayerName in app/layout.tsx):
+   above the preflight, below the utilities, so a class in `appearance` wins. */
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@clerk/ui/themes/shadcn.css";
 
 /*
   Layout: a maker's workbench. A full-width headline sits over a 4/8 split whose right side is a

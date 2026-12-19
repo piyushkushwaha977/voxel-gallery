@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Martian_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 import { ThemeProvider } from "@/components/theme-provider";
 import { IconSprite } from "@/components/icons";
 import { Toaster } from "@/components/ui/sonner";
@@ -44,11 +46,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${martianMono.variable}`}
     >
       <body>
-        <ThemeProvider>
-          {children}
-          <IconSprite />
-          <Toaster />
-        </ThemeProvider>
+        {/* Clerk's shadcn theme reads --card, --primary, --ring and the rest, which
+            globals.css maps onto the site's tokens, so its forms follow both themes.
+            cssLayerName puts Clerk's injected styles in the `clerk` layer, ordered before
+            `utilities` at the top of globals.css; unlayered, they beat every utility. */}
+        <ClerkProvider appearance={{ theme: shadcn, cssLayerName: "clerk" }}>
+          <ThemeProvider>
+            {children}
+            <IconSprite />
+            <Toaster />
+          </ThemeProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

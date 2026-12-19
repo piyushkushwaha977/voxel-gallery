@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Next.js 16.4.6 (App Router) · React 19.3 · Tailwind CSS v4 · TypeScript strict · shadcn/ui (`radix-nova` style) · `motion` · `next-themes`.
+Next.js 16.4.6 (App Router) · React 19.3 · Tailwind CSS v4 · TypeScript strict · shadcn/ui (`radix-nova` style) · `motion` · `next-themes` · Clerk (`@clerk/nextjs` 7, auth).
 
 Next 16 and Tailwind v4 both differ from older conventions: **read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code** (see `AGENTS.md`). Tailwind v4 is CSS-first — there is no `tailwind.config`; tokens live in `@theme` blocks in `app/globals.css`.
 
@@ -75,6 +75,7 @@ Tokens (`@theme`, `:root`, both dark blocks), `@layer base`, the global reduced-
 - `@property --stage-accent`, an at-rule with no class form
 - `@layer components` — **only** the rules that read custom properties `hero-slicer.tsx` writes up to 60×/second: `--cut` (`.solid`, `.stage::after`), `--cutline`/`--bl`/`--br` (`.cutline`), `--bt`/`--bb`/`--fill` (`.ls-track`, `.ls-fill`, `.ls-thumb`), `--prog` (`.is-auto .seg`, the rotation's progress segments), plus the `.stage.has-cut` / `.stage.is-printing` state hooks
 - the FAQ's `@supports (interpolate-size)` / `::details-content` animation
+- Clerk's two lines at the top: `@layer theme, base, clerk, components, utilities;` and `@import "@clerk/ui/themes/shadcn.css"` (a `@source` for the theme's classes). Clerk injects its component styles at runtime; `cssLayerName: "clerk"` in `app/layout.tsx` puts them in that layer, below `utilities`. Without it they are unlayered and beat every utility — a `size-11` in a Clerk `appearance` silently rendered at 28px.
 
 ## Project conventions
 
@@ -84,7 +85,10 @@ Tokens (`@theme`, `:root`, both dark blocks), `@layer base`, the global reduced-
 - **The hero rotation order is `PRODUCTS` order**, and it is deliberate: the two low-colour pieces (atlas, rescue) are never adjacent. Reorder with that in mind.
 - **The slicer measures, it no longer assumes.** `applyBox()` reads the rendered photo's `offsetWidth` instead of deriving it, so a change to the crop or the layout cannot silently misplace the cut line. (It used to compute `(stageHeight * 4) / 3`, but the wide crops are 1200×896, which put the line ~3px off.) Keep `.stage` as a class: `.stage::after`, `.stage.has-cut` and `.stage.is-printing` hang off it.
 - **Search** is `lib/search.ts` (prefix match, plurals, a small synonym list), shared by the header's search panel (`components/search/site-search.tsx`, opened by the header buttons, `/`, Ctrl/Cmd+K or `openSearch()`) and `/explore?q=`. Explore's filter state is the URL only: `q`, `cat`, `tag`, `max` (budget), `sort`, read by `parseFilter` and written by `exploreHref`.
-- **No backend.** Likes live in `localStorage` (`hooks/use-likes.ts`); products and prices in `lib/products.ts` are sample data. `/login` is a design only: `components/account/login-form.tsx` sends nothing and says so, and is where a real auth call goes.
+- **Auth is Clerk** (application "Voxel", development instance; `npx -y clerk@latest doctor` checks the link and keys). `proxy.ts` (Next 16's name for middleware) runs a bare `clerkMiddleware()`: protect each page, Route Handler and Server Action with `await auth.protect()` / `await auth()` where it reads data, not with route matchers in the proxy. `/login` and `/signup` host Clerk's own `<SignIn>` / `<SignUp>` with `routing="hash"`, deliberately not catch-all routes: a catch-all leaves the header's `usePathname()` unknown at build time, which Cache Components rejects. Their URLs are `NEXT_PUBLIC_CLERK_SIGN_IN_URL` / `_SIGN_UP_URL`. Under `cacheComponents`, any server read of `auth()`/`currentUser()` or a server `<Show>` needs its own `<Suspense>`.
+- **The header reads auth with `useAuth()`, not `<Show>`**: `<Show>` renders nothing until Clerk loads, which made "Log in" blink out on every page. Signed out is the default render; `<UserButton>` replaces Log in (and the phone menu's Log in row) only once Clerk confirms a session, so the visual harness, which runs signed out, sees the same header.
+- **Still sample data:** likes live in `localStorage` (`hooks/use-likes.ts`); products and prices in `lib/products.ts`.
+- **Env:** `.env.example` lists every variable by name (it is committed; `.env.local` holds the values and is not). Never read or print `.env.local`.
 - **Header vs footer links:** the header carries `NAV_ITEMS` (Explore, Shelf) plus Log in; `FOOTER_LINKS` adds the home page's section links. The phone menu's icons are `MENU_ICONS` in `site-header.tsx`, typed so a new nav item without an icon fails the build.
 - **`lib/site-config.ts` is the single source of truth** for contact details. The Instagram handle there is a placeholder (contains a hyphen, which Instagram disallows).
 - **Product images** are plain `<img>` with `srcSet` from `lib/products.ts`, served from `public/img/`. `next/image` is intentionally not used — keep the `eslint-disable` comments.
