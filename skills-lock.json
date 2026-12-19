@@ -1,0 +1,75 @@
+{
+  "skills": {
+    "cloudinary-docs": {
+      "commit": "a16b282bb859e2cec7194d1dc05238b12bf8af55",
+      "computedHash": "5fd9634fa3f61a5f3476e46d0ca451b9600a19b679b5a621f88ba9cf3b712095",
+      "installMode": "copy",
+      "skillPath": "skills/platform/cloudinary-docs/SKILL.md",
+      "source": "cloudinary-devs/skills",
+      "sourceType": "github"
+    },
+    "cloudinary-next": {
+      "commit": "a16b282bb859e2cec7194d1dc05238b12bf8af55",
+      "computedHash": "4e90f742fc193ed4760bc3d05710d3753ac28ae6a4b150c5b4a303f98fad3e91",
+      "installMode": "copy",
+      "skillPath": "skills/frameworks/cloudinary-next/SKILL.md",
+      "source": "cloudinary-devs/skills",
+      "sourceType": "github"
+    },
+    "cloudinary-transformations": {
+      "commit": "a16b282bb859e2cec7194d1dc05238b12bf8af55",
+      "computedHash": "b328627851f350df158445ea88550fabd6dce38675fbe381aa695a2aee24a658",
+      "installMode": "copy",
+      "skillPath": "skills/platform/cloudinary-transformations/SKILL.md",
+      "source": "cloudinary-devs/skills",
+      "sourceType": "github"
+    },
+    "cloudinary-upload": {
+      "commit": "a16b282bb859e2cec7194d1dc05238b12bf8af55",
+      "computedHash": "908f6e99ec2cb741efe7b4f13a226dda46013356fc75e4e22e40df6eab932ecb",
+      "installMode": "copy",
+      "skillPath": "skills/platform/cloudinary-upload/SKILL.md",
+      "source": "cloudinary-devs/skills",
+      "sourceType": "github"
+    },
+    "neon": {
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "computedHash": "7998cad5a5916dcb03da80470c0b333b68ba79a10fe5e823a14442cf855fe225",
+      "skillPath": "skills/neon/SKILL.md",
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "neon-postgres": {
+      "commit": "49da82f58bd3e9d5dd843129597d34393cb7a0c8",
+      "computedHash": "7dbf2e22596464dbb0a3a32b8b5f9a7d4eddce4dbfbc6f7c324994bb8816cc6c",
+      "skillPath": "skills/neon-postgres/SKILL.md",
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "prisma-cli": {
+      "commit": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
+      "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
+      "installMode": "copy",
+      "skillPath": "prisma-cli/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-client-api": {
+      "commit": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
+      "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
+      "installMode": "copy",
+      "skillPath": "prisma-client-api/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-orm-setup": {
+      "commit": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
+      "computedHash": "9bdebd1700fb4b80d59d2fb4d5d64f3e8e4e12a96b218fa098a1c246f5b0d62b",
+      "installMode": "copy",
+      "skillPath": "prisma-orm-setup/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
