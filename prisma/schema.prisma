@@ -1,0 +1,12 @@
+// Prisma ORM 7 on Neon Postgres. The connection URL lives in prisma.config.ts, not here.
+// After any change: `npm run db:migrate -- --name <what-changed>`, then `npm run db:generate`
+// (in 7.10, migrate dev no longer generates the client itself).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
