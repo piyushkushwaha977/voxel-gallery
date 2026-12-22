@@ -9,8 +9,12 @@ import { CustomBand } from "@/components/sections/custom-band";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { Faq } from "@/components/sections/faq";
 import { Closing } from "@/components/sections/closing";
+import { getHeroPieces } from "@/lib/catalog-data";
 
-export default function Home() {
+export default async function Home() {
+  // The hero's colours also run through the spool strip and the steps. Cached
+  // (lib/catalog-data.ts), so this is part of the prerendered page.
+  const accents = (await getHeroPieces()).map((p) => p.accent);
   return (
     <ProductSheetProvider>
       <a
@@ -22,9 +26,9 @@ export default function Home() {
       <SiteHeader />
       <main id="top">
         <Hero />
-        <SpoolStrip />
+        <SpoolStrip accents={accents} />
         <Shelf />
-        <HowItWorks />
+        <HowItWorks accents={accents} />
         <CustomBand />
         <Faq />
         <Closing />

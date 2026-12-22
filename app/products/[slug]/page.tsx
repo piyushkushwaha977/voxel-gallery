@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATS, tagLabel } from "@/lib/products";
+import { exploreHref, getGallery, productHref } from "@/lib/catalog";
 import {
-  exploreHref,
-  getGallery,
   getNeighbours,
   getProductBySlug,
   getProductSlugs,
   getRelatedProducts,
-  productHref,
-} from "@/lib/catalog";
+} from "@/lib/catalog-data";
 import { formatPrice } from "@/lib/format";
 import { PageShell } from "@/components/layout/page-shell";
 import { ProductGallery } from "@/components/product/product-gallery";

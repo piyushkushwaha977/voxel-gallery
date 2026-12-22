@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
-import { PRODUCTS, sqSrc, type Product } from "@/lib/products";
+import { sqSrc, type Product } from "@/lib/products";
+import { useCatalog } from "@/components/catalog-provider";
 import { categoryCovers, exploreHref, INTENTS, productHref } from "@/lib/catalog";
 import { searchCategories, searchProducts } from "@/lib/search";
 import { formatPrice, waLink } from "@/lib/format";
@@ -167,9 +168,10 @@ export function SiteSearch() {
   }, []);
 
   const query = q.trim();
-  const products = useMemo(() => searchProducts(PRODUCTS, query), [query]);
+  const { products: catalog } = useCatalog();
+  const products = useMemo(() => searchProducts(catalog, query), [catalog, query]);
   const cats = useMemo(() => searchCategories(query), [query]);
-  const covers = useMemo(() => categoryCovers(), []);
+  const covers = useMemo(() => categoryCovers(catalog), [catalog]);
   const shown = products.slice(0, MAX_PRODUCTS);
 
   // The flat list the arrow keys walk, in the order the sections render.

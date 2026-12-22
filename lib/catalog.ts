@@ -1,7 +1,5 @@
 import {
   CATS,
-  PRODUCTS,
-  PRODUCTS_BY_ID,
   TAGS,
   sqSrc,
   sqSrcSet,
@@ -13,16 +11,14 @@ import { searchProducts } from "./search";
 import { formatPrice } from "./format";
 
 /**
- * The catalogue's read API: every page asks here for products, never at PRODUCTS
- * directly.
+ * The catalogue's pure helpers: filters, sorting, URLs, the gallery. Everything here
+ * works on a list it is given, so client components can import it too.
  *
- * Today it reads the sample data in lib/products.ts. When Postgres and Prisma land,
- * only the bodies below change (e.g. `prisma.product.findMany(...)`); the pages keep
- * calling the same functions. That is also why they are async already: a database
- * call will be, so the pages await them from day one.
+ * Reading the list itself is server work: lib/catalog-data.ts asks the database (one
+ * cached query) and wraps these helpers in the async functions the pages await.
  *
- * A product's URL slug is its `id` (kebab-case, unique), as `Product.slug` will be in
- * the Prisma model.
+ * A product's URL slug is its `id` (kebab-case, unique): `Product.slug` in the
+ * database.
  */
 
 export type SortKey = "featured" | "likes" | "price-asc" | "price-desc";
@@ -62,9 +58,10 @@ export const INTENTS: { label: string; filter: ProductFilter }[] = [
   { label: "Most loved", filter: { sort: "likes" } },
 ];
 
-export async function getProducts(filter: ProductFilter = {}): Promise<Product[]> {
+/** The pieces a filter lets through, in the order it asks for. */
+export function filterProducts(products: Product[], filter: ProductFilter = {}): Product[] {
   const { cat, tags = [], sort = "featured", q, max } = filter;
-  const list = searchProducts(PRODUCTS, q).filter(
+  const list = searchProducts(products, q).filter(
     (p) =>
       (!cat || p.cat === cat) &&
       tags.every((t) => p.tags.includes(t)) &&
@@ -76,44 +73,37 @@ export async function getProducts(filter: ProductFilter = {}): Promise<Product[]
   return list;
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | null> {
-  return PRODUCTS_BY_ID[slug] ?? null;
-}
-
-export async function getProductSlugs(): Promise<string[]> {
-  return PRODUCTS.map((p) => p.id);
-}
-
 /** Other pieces in the same category first, then the rest, never the piece itself. */
-export async function getRelatedProducts(product: Product, limit = 3): Promise<Product[]> {
-  const others = PRODUCTS.filter((p) => p.id !== product.id);
+export function relatedProducts(products: Product[], product: Product, limit = 3): Product[] {
+  const others = products.filter((p) => p.id !== product.id);
   const same = others.filter((p) => p.cat === product.cat);
   const rest = others.filter((p) => p.cat !== product.cat);
   return [...same, ...rest].slice(0, limit);
 }
 
 /** The pieces either side of this one, wrapping round, for Previous / Next. */
-export async function getNeighbours(
+export function neighboursOf(
+  products: Product[],
   product: Product,
-): Promise<{ prev: Product; next: Product; position: number; total: number }> {
-  const i = PRODUCTS.findIndex((p) => p.id === product.id);
-  const n = PRODUCTS.length;
+): { prev: Product; next: Product; position: number; total: number } {
+  const i = products.findIndex((p) => p.id === product.id);
+  const n = products.length;
   return {
-    prev: PRODUCTS[(i - 1 + n) % n],
-    next: PRODUCTS[(i + 1) % n],
+    prev: products[(i - 1 + n) % n],
+    next: products[(i + 1) % n],
     position: i + 1,
     total: n,
   };
 }
 
 /** How many pieces sit in each category, for the filter chips. */
-export async function getCategoryCounts(): Promise<Record<"all" | CategoryId, number>> {
+export function categoryCounts(products: Product[]): Record<"all" | CategoryId, number> {
   const counts = Object.fromEntries(CATS.map((c) => [c.id, 0])) as Record<
     "all" | CategoryId,
     number
   >;
-  for (const p of PRODUCTS) counts[p.cat] += 1;
-  counts.all = PRODUCTS.length;
+  for (const p of products) counts[p.cat] += 1;
+  counts.all = products.length;
   return counts;
 }
 
@@ -130,10 +120,10 @@ export type CategoryCover = {
  * visitor who does not know the words "Miniature" or "Desk piece" can see them.
  * Synchronous, because the search suggestions in the browser use it as well.
  */
-export function categoryCovers(): CategoryCover[] {
+export function categoryCovers(products: Product[]): CategoryCover[] {
   return CATS.flatMap((c) => {
     if (c.id === "all") return [];
-    const inCat = PRODUCTS.filter((p) => p.cat === c.id);
+    const inCat = products.filter((p) => p.cat === c.id);
     return inCat.length
       ? [{ id: c.id as CategoryId, label: c.label, count: inCat.length, cover: inCat[0] }]
       : [];
@@ -166,8 +156,7 @@ export type Gallery = {
 
 /**
  * Media for the detail page: the main photo, then the extra photos, plus at most one
- * clip. The Prisma model will give these their own tables (ProductImage,
- * ProductVideo); the page keeps calling this.
+ * clip. Photo URLs arrive ready-made (lib/images.ts), local file or Cloudinary alike.
  */
 export function getGallery(product: Product): Gallery {
   const main: GalleryImage = {
@@ -179,12 +168,12 @@ export function getGallery(product: Product): Gallery {
     width: 896,
     height: 896,
   };
-  const extras = (product.photos ?? []).map(
+  const extras = product.photos.map(
     (ph): GalleryImage => ({
       kind: "image",
-      src: `/img/gallery/${ph.file}-896.webp`,
-      srcSet: `/img/gallery/${ph.file}-560.webp 560w, /img/gallery/${ph.file}-896.webp 896w`,
-      thumb: `/img/gallery/${ph.file}-560.webp`,
+      src: ph.w896,
+      srcSet: `${ph.w560} 560w, ${ph.w896} 896w`,
+      thumb: ph.w560,
       alt: ph.alt,
       width: 896,
       height: 896,

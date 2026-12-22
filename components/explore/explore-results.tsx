@@ -10,11 +10,10 @@ import {
   budgetLabel,
   categoryCovers,
   exploreHref,
-  getCategoryCounts,
-  getProducts,
   parseFilter,
   type ProductFilter,
 } from "@/lib/catalog";
+import { getCategoryCounts, getProducts } from "@/lib/catalog-data";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { ENTER, enterStep } from "@/lib/motion";
@@ -95,7 +94,7 @@ export async function ExploreResults({
     getCategoryCounts(),
     getProducts(),
   ]);
-  const covers = categoryCovers();
+  const covers = categoryCovers(all);
 
   const narrowed = activeCount(filter) > 0 || Boolean(filter.q);
 

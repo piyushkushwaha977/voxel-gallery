@@ -4,13 +4,8 @@
 
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import {
-  PRODUCTS,
-  PRODUCTS_BY_ID,
-  sqSrc,
-  sqSrcSet,
-  tagLabel,
-} from "@/lib/products";
+import { sqSrc, sqSrcSet, tagLabel } from "@/lib/products";
+import { useCatalog } from "@/components/catalog-provider";
 import { formatPrice } from "@/lib/format";
 import { productHref } from "@/lib/catalog";
 import { useProductSheet } from "@/components/product-sheet-provider";
@@ -26,11 +21,12 @@ import { btn } from "@/lib/button";
  */
 export function ProductSheet() {
   const { openId, close, step } = useProductSheet();
+  const { products, byId } = useCatalog();
 
-  const product = openId ? PRODUCTS_BY_ID[openId] : null;
+  const product = openId ? (byId.get(openId) ?? null) : null;
   if (!product) return null;
 
-  const position = PRODUCTS.findIndex((p) => p.id === product.id) + 1;
+  const position = products.findIndex((p) => p.id === product.id) + 1;
 
   return (
     <Dialog.Root open onOpenChange={(next) => !next && close()}>
@@ -114,7 +110,7 @@ export function ProductSheet() {
                   Previous
                 </button>
                 <span className="font-mono text-micro tracking-mini text-ink-3 tabular-nums">
-                  {position} / {PRODUCTS.length}
+                  {position} / {products.length}
                 </span>
                 <button
                   className={btn({ variant: "ghost", size: "sm" })}

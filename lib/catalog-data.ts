@@ -1,0 +1,124 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { db } from "@/lib/db";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { galleryImage, squareImage, wideImage } from "@/lib/images";
+import {
+  categoryCounts,
+  filterProducts,
+  neighboursOf,
+  relatedProducts,
+  type ProductFilter,
+} from "@/lib/catalog";
+import type { Box, HeroPiece, Product } from "@/lib/products";
+
+/**
+ * The catalogue's read API: every page asks here for products.
+ *
+ * The whole catalogue is one cached query (`'use cache'`, tagged): it runs at build
+ * time and again only after an admin's write expires its tag, so a page view costs
+ * no database query. Filtering, sorting and the rest happen in memory on that list,
+ * through the pure helpers in lib/catalog.ts.
+ *
+ * Admin writes call updateTag(PRODUCTS_TAG) for products and updateTag(HERO_TAG) for
+ * a slide's photo.
+ */
+export const PRODUCTS_TAG = "products";
+export const HERO_TAG = "hero";
+
+const productInclude = {
+  photos: { orderBy: { position: "asc" } },
+} satisfies Prisma.ProductInclude;
+
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+function box(row: { boxTop: number; boxBottom: number; boxLeft: number; boxRight: number }): Box {
+  return { top: row.boxTop, bottom: row.boxBottom, left: row.boxLeft, right: row.boxRight };
+}
+
+function toProduct(row: ProductRow): Product {
+  return {
+    id: row.slug,
+    no: row.no,
+    title: row.title,
+    cat: row.category,
+    kind: row.kind,
+    price: row.price,
+    likes: row.baseLikes,
+    tags: row.tags,
+    blurb: row.blurb,
+    desc: row.description,
+    alt: row.alt,
+    image: squareImage(row.img, row.imageId),
+    photos: row.photos.map((ph) => ({ ...galleryImage(ph.file, ph.imageId), alt: ph.alt })),
+    video: row.videoFile
+      ? { file: row.videoFile, alt: row.videoAlt ?? "", poster: row.videoPoster ?? undefined }
+      : undefined,
+    bg: row.bg,
+    accent: row.accent,
+    sq: box(row),
+    h: row.heightMm,
+    base: row.base,
+    material: row.material,
+    layer: row.layerMm,
+    mins: row.printMins,
+    used: row.used,
+    finish: row.finish,
+    lead: row.lead,
+    layers: Math.round(row.heightMm / row.layerMm),
+  };
+}
+
+/** Every product, in shelf order. */
+export async function getAllProducts(): Promise<Product[]> {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("max");
+  const rows = await db.product.findMany({
+    orderBy: { position: "asc" },
+    include: productInclude,
+  });
+  return rows.map(toProduct);
+}
+
+/** The hero's six slides, in rotation order, each with its product. */
+export async function getHeroPieces(): Promise<HeroPiece[]> {
+  "use cache";
+  // A slide shows its product's title, price and colours, so either tag expires it.
+  cacheTag(HERO_TAG, PRODUCTS_TAG);
+  cacheLife("max");
+  const slides = await db.heroSlide.findMany({
+    orderBy: { position: "asc" },
+    include: { product: { include: productInclude } },
+  });
+  return slides.map((s) => ({
+    ...toProduct(s.product),
+    wide: box(s),
+    wideImage: wideImage(s.img, s.imageId),
+    wideBg: s.bg,
+  }));
+}
+
+export async function getProducts(filter: ProductFilter = {}): Promise<Product[]> {
+  return filterProducts(await getAllProducts(), filter);
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  return (await getAllProducts()).find((p) => p.id === slug) ?? null;
+}
+
+export async function getProductSlugs(): Promise<string[]> {
+  return (await getAllProducts()).map((p) => p.id);
+}
+
+export async function getRelatedProducts(product: Product, limit = 3): Promise<Product[]> {
+  return relatedProducts(await getAllProducts(), product, limit);
+}
+
+export async function getNeighbours(product: Product) {
+  return neighboursOf(await getAllProducts(), product);
+}
+
+export async function getCategoryCounts() {
+  return categoryCounts(await getAllProducts());
+}

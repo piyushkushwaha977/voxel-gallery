@@ -1,66 +1,58 @@
 ---
 name: add-product
-description: Add a product to the Voxel shelf — every field of the Product type in lib/products.ts, the No. numbering, the category and tag enums, and the public/img asset set each product needs. Use when adding, removing or editing a shelf product or its photos.
+description: Add, edit or remove a Voxel product or its photos — where products live (Neon, via Prisma), the Product and HeroSlide tables, the No. numbering, the category and tag enums, the photo rules (local public/img set or a Cloudinary upload), the fixed six hero slides, and the seed. Use when adding, removing or editing a shelf product, its photos, or a hero slide's photo.
 ---
 
-# Add a product
+# Products
 
-Products live in one place: the `RAW` array in `lib/products.ts`. Nothing else needs touching — `PRODUCTS` maps `RAW` and derives `layers` (`Math.round(h / layer)`), `PRODUCTS_BY_ID` indexes it, and the shelf, filters, product sheet and slicer all read from there.
+Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `prisma/schema.prisma`). Pages read them through `lib/catalog-data.ts`, one cached query tagged `products` (and `hero`); client components get the list from `useCatalog()`. Nothing in the app imports product data from a file.
 
-`$ARGUMENTS` may name the product to add. If the user hasn't supplied the physical details (height, material, layer height, print time, lead time) or the photos, ask — they can't be invented, and `mins`/`h`/`layer` feed the "No. of layers" and print-time copy in the product sheet.
+- **The admin panel is the way to add, edit or delete a product**, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
+- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). The seed is create-only: it never overwrites a row that exists.
 
-## Fields
+`$ARGUMENTS` may name the product. If the physical details (height, material, layer height, print time, lead time) or the photo are missing, ask: they cannot be invented, and `heightMm`/`layerMm`/`printMins` feed the layer count and print-time copy.
 
-Add one `RawProduct` object to `RAW` (it is `Omit<Product, "layers">` — never write `layers` by hand):
+## Product fields
 
-| field | notes |
+| column | notes |
 |---|---|
-| `id` | kebab-case slug, must equal `img` |
-| `no` | catalogue number as a zero-padded string, e.g. `"011"`; shown as `No. 011`. Continue from the highest existing `no`. |
-| `title`, `kind` | `kind` is the human label on the card, e.g. `"Action figure"`, `"Lamp"` |
-| `cat` | one of `CategoryId`: `figures`, `minis`, `frames`, `lamps`, `keychains`, `desk`. A new category also needs the union, the `CATS` array and a label. |
-| `price` | integer rupees, no separators (`3499`) — `formatPrice` in `lib/format.ts` renders it |
-| `likes` | published sample count; the visitor's own like is added on top at render time |
-| `tags` | `TagId[]` from `anime`, `fantasy`, `original`, `painted`, `functional`, `gift`. A new tag needs the union plus the `TAGS` array. |
-| `blurb` / `desc` | one short line on the shelf card / the long paragraph in the sheet |
-| `alt` | real alt text describing the photo, not the product name |
-| `img` | basename of the image set in `public/img/` — same as `id` |
-| `bg` | vitrine backdrop hex, **sampled from the photo** so the frame edge disappears |
-| `sq` / `wide` | `Box` = where the subject sits in each crop, in % of the frame (`top`, `bottom`, `left`, `right`). Measure them from the actual images. |
-| `h` | height in mm (integer) |
-| `base`, `material`, `used`, `finish`, `lead` | display strings, e.g. `"Ø 80 mm round base"`, `"Resin"`, `"210 ml resin"`, `"Hand-painted, satin varnish"`, `"10 to 14 days"` |
-| `layer` | layer height in mm (e.g. `0.05`, `0.2`) |
-| `mins` | print time in minutes |
-| `photos` | optional `{ file, alt }[]`, any number of extra photos for the product page's strip, after the main one |
-| `video` | optional `{ file, alt, poster? }`, at most one clip; it plays with sound in the product page's vitrine |
+| `slug` | kebab-case, unique; the URL `/products/<slug>` and the id client code uses. Fixed once created. |
+| `no` | catalogue number, zero-padded string (`"011"`), shown as `No. 011`; continue from the highest |
+| `title`, `kind` | `kind` is the card's label, e.g. `"Action figure"` |
+| `category` | enum `figures minis frames lamps keychains desk` (= `CategoryId`). A new one needs the enum, a migration, the `CategoryId` union and `CATS` with a label. |
+| `tags` | enum array from `anime fantasy original painted functional gift` (= `TagId`); a new tag needs the same four steps with `TAGS` |
+| `price` | whole rupees (`3499`) |
+| `baseLikes` | the published sample count; real likes are added on top |
+| `blurb` / `description` / `alt` | card line / long paragraph / real alt text for the main photo |
+| `img` / `imageId` | the main photo: local basename **or** Cloudinary public id, exactly one (a CHECK) |
+| `bg` | backdrop hex, sampled from the photo's edge so the frame disappears |
+| `accent` | the piece's colour; tints light and rules, never text |
+| `boxTop/Bottom/Left/Right` | where the piece sits in the square photo, % of the frame: the height ruler's box |
+| `heightMm`, `layerMm`, `printMins` | numbers; `layers` is derived (`round(heightMm / layerMm)`) |
+| `base`, `material`, `used`, `finish`, `lead` | display strings, e.g. `"Ø 80 mm round base"`, `"10 to 14 days"` |
+| `videoFile`/`videoAlt`/`videoPoster` | optional, at most one clip in `public/video` |
+| `position` | shelf order ("Featured") |
 
-Keep the field order of the existing entries so diffs stay readable.
+`ProductPhoto` rows are the extra photos on the product page, in `position` order: `file` (a square pair in `public/img/gallery`) or `imageId`.
 
-## Images
+## Photos
 
-Four WebP files per product in `public/img/`, named off `img`:
+`lib/images.ts` turns a row's reference into URLs:
 
 ```
-<img>-560.webp        square crop,  cards / thumbnails / sheet
-<img>-896.webp        square crop,  2x
-<img>-wide-800.webp   4:3 crop,     slicer from 1100px up
-<img>-wide-1200.webp  4:3 crop,     2x
+local     public/img/<img>-560.webp, -896.webp            square: cards, sheet, page
+          public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only
+          public/img/gallery/<file>-560.webp, -896.webp    extra photos
+Cloudinary getCldImageUrl(id, c_fill, g_auto) at the same sizes
 ```
 
-`sqSrc`/`sqSrcSet`/`wideSrcSet` in `lib/products.ts` build the `srcSet` from those names, and the markup uses a plain `<img>` with an `eslint-disable` for `@next/next/no-img-element` — `next/image` is intentionally not used. All four files must exist or the card renders broken.
+The admin's box editor measures the box on exactly these crops. Markup stays plain `<img>` with an `eslint-disable` for `@next/next/no-img-element`.
 
-## Product-page media (optional)
+## The hero
 
-```
-public/img/gallery/<file>-560.webp   square, thumbnail strip
-public/img/gallery/<file>-896.webp   square, vitrine
-public/video/<file>.mp4              H.264, 720p, short; keep its audio
-public/video/<poster>.webp           optional still; without it the clip's first frame shows
-```
-
-`getGallery()` in `lib/catalog.ts` builds the paths. Record the source and license of any stock file in `public/CREDITS.md`.
+Six `HeroSlide` rows, `position` 1–6, fixed: a CHECK and a unique `position` mean no seventh slide can exist, and a slide's product cannot be deleted. A slide holds only the 4:3 photo, the piece's box in it and that photo's backdrop; title, price, specs and accent come from its product. The admin can replace a slide's photo (with its box and backdrop) and nothing else. The order is deliberate: the two low-colour pieces (atlas, rescue) are never adjacent.
 
 ## Checks
 
-- `npm run build` (the verification gate — no tests in this repo)
-- Load the page and confirm the card appears under its category filter, the sheet opens, and the vitrine `bg` blends with the photo edge
+- `npm run build` (the gate; it needs `DATABASE_URL`, since prerendering reads the catalogue)
+- Load the page: the card appears under its category filter, the sheet opens, the vitrine `bg` blends with the photo edge

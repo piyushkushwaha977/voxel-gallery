@@ -5,6 +5,8 @@ import { shadcn } from "@clerk/ui/themes";
 import { ThemeProvider } from "@/components/theme-provider";
 import { IconSprite } from "@/components/icons";
 import { Toaster } from "@/components/ui/sonner";
+import { CatalogProvider } from "@/components/catalog-provider";
+import { getAllProducts } from "@/lib/catalog-data";
 import "./globals.css";
 
 /*
@@ -38,6 +40,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/**
+ * The product list every client component reads (search, shelf, sheet). A cached
+ * query, so it is part of the prerendered shell and costs no request per page view.
+ */
+async function Catalog({ children }: { children: React.ReactNode }) {
+  return <CatalogProvider products={await getAllProducts()}>{children}</CatalogProvider>;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -52,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             `utilities` at the top of globals.css; unlayered, they beat every utility. */}
         <ClerkProvider appearance={{ theme: shadcn, cssLayerName: "clerk" }}>
           <ThemeProvider>
-            {children}
+            <Catalog>{children}</Catalog>
             <IconSprite />
             <Toaster />
           </ThemeProvider>

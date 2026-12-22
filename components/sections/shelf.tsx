@@ -5,11 +5,11 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import {
   CATS,
-  PRODUCTS,
   TAGS,
   type CategoryId,
   type TagId,
 } from "@/lib/products";
+import { useCatalog } from "@/components/catalog-provider";
 import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
 import { useLikes } from "@/hooks/use-likes";
 import { ProductCard } from "@/components/shelf/product-card";
@@ -40,11 +40,12 @@ export function Shelf() {
   const [tags, setTags] = useState<Set<TagId>>(new Set());
   const [sort, setSort] = useState<SortKey>("featured");
   const { countFor } = useLikes();
+  const { products } = useCatalog();
 
   /** Tags narrow cumulatively: a piece has to carry every one that is on. */
   const list = useMemo(() => {
     const active = [...tags];
-    const next = PRODUCTS.filter(
+    const next = products.filter(
       (p) =>
         (cat === "all" || p.cat === cat) && active.every((t) => p.tags.includes(t)),
     );
@@ -56,7 +57,7 @@ export function Shelf() {
       next.sort((a, b) => b.price - a.price);
     }
     return next;
-  }, [cat, tags, sort, countFor]);
+  }, [products, cat, tags, sort, countFor]);
 
   const filtersOn = cat !== "all" || tags.size > 0;
 
@@ -116,8 +117,8 @@ export function Shelf() {
               {CATS.map((c) => {
                 const n =
                   c.id === "all"
-                    ? PRODUCTS.length
-                    : PRODUCTS.filter((p) => p.cat === c.id).length;
+                    ? products.length
+                    : products.filter((p) => p.cat === c.id).length;
                 return (
                   <button
                     key={c.id}
@@ -155,7 +156,7 @@ export function Shelf() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-micro text-ink-3 uppercase tabular-nums" aria-live="polite">
-              Showing {list.length} of {PRODUCTS.length}
+              Showing {list.length} of {products.length}
             </p>
             <div className="flex flex-wrap items-center gap-4">
               {filtersOn && (

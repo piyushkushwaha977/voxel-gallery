@@ -33,3 +33,126 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+/// The shelf's categories: the same strings as CategoryId in lib/products.ts.
+enum Category {
+  figures
+  minis
+  frames
+  lamps
+  keychains
+  desk
+}
+
+/// The shelf's tags: the same strings as TagId in lib/products.ts.
+enum Tag {
+  anime
+  fantasy
+  original
+  painted
+  functional
+  gift
+}
+
+/// A piece on the shelf: what the shelf, explore, search, the product sheet and page,
+/// and the wishlist read. Nothing here belongs to the hero; that is HeroSlide.
+model Product {
+  id          String   @id @default(cuid())
+  /// The URL id: /products/<slug>.
+  slug        String   @unique
+  /// Catalogue number, shown as "No. 004".
+  no          String   @unique
+  title       String
+  category    Category
+  /// Human-readable kind, e.g. "Action figure".
+  kind        String
+  /// Whole rupees.
+  price       Int
+  /// The published sample count; real likes are added on top of it.
+  baseLikes   Int      @default(0)
+  tags        Tag[]
+  /// One short line on the shelf card.
+  blurb       String
+  /// The long paragraph in the sheet and on the product page.
+  description String
+  /// Alt text of the main photo.
+  alt         String
+  /// The main photo, square: a local set in public/img (`<img>-560.webp`,
+  /// `<img>-896.webp`) or a Cloudinary upload. Exactly one is set (a CHECK).
+  img         String?
+  imageId     String?
+  /// Backdrop behind the photo, sampled from its edge so the frame disappears.
+  bg          String
+  /// The piece's own colour: it tints light and rules, never text.
+  accent      String
+  /// Where the piece sits in the square photo, in % of the frame: the ruler's box.
+  boxTop      Float
+  boxBottom   Float
+  boxLeft     Float
+  boxRight    Float
+  /// Height in mm.
+  heightMm    Int
+  base        String
+  material    String
+  /// Layer height in mm.
+  layerMm     Float
+  /// Print time in minutes.
+  printMins   Int
+  used        String
+  finish      String
+  lead        String
+  /// At most one clip, from public/video.
+  videoFile   String?
+  videoAlt    String?
+  videoPoster String?
+  /// Shelf order, the "Featured" sort. Starts at 1.
+  position    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  photos    ProductPhoto[]
+  heroSlide HeroSlide?
+
+  @@index([position])
+}
+
+/// Extra photos for the product page, shown after the main one.
+model ProductPhoto {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position  Int
+  /// A square pair in public/img/gallery (`<file>-560.webp`, `<file>-896.webp`) or
+  /// a Cloudinary upload. Exactly one is set (a CHECK).
+  file      String?
+  imageId   String?
+  alt       String
+
+  @@unique([productId, position])
+}
+
+/// One of the hero slicer's six slides. Nothing outside the hero reads this table.
+///
+/// The set is fixed at six: `position` is unique and held to 1–6 by a CHECK in the
+/// migration, so no seventh slide can exist, and a slide's product cannot be deleted
+/// (Restrict). The admin can replace a slide's photo, with its box and backdrop;
+/// nothing else about a slide changes after the seed.
+model HeroSlide {
+  id        String   @id @default(cuid())
+  /// Place in the rotation, 1 to 6.
+  position  Int      @unique
+  productId String   @unique
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// The wide 4:3 photo: a local set in public/img (`<img>-wide-800.webp`,
+  /// `<img>-wide-1200.webp`) or a Cloudinary upload. Exactly one is set (a CHECK).
+  img       String?
+  imageId   String?
+  /// Backdrop behind the wide photo, sampled from its edge.
+  bg        String
+  /// Where the piece sits in the wide photo, in % of the frame.
+  boxTop    Float
+  boxBottom Float
+  boxLeft   Float
+  boxRight  Float
+  updatedAt DateTime @updatedAt
+}

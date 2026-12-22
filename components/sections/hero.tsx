@@ -1,6 +1,6 @@
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
-import { PRODUCTS } from "@/lib/products";
+import { getAllProducts, getHeroPieces } from "@/lib/catalog-data";
 import { Icon } from "@/components/icons";
 import { HeroSlicer } from "@/components/slicer/hero-slicer";
 import { btn } from "@/lib/button";
@@ -26,7 +26,9 @@ function step(i: number): React.CSSProperties {
   return { "--i": i } as React.CSSProperties;
 }
 
-export function Hero() {
+export async function Hero() {
+  // Both are cached reads (lib/catalog-data.ts), prerendered with the page.
+  const [pieces, products] = await Promise.all([getHeroPieces(), getAllProducts()]);
   return (
     <section
       className="art-mat-grid relative isolate pt-8 pb-section sm:pt-column"
@@ -55,7 +57,7 @@ export function Hero() {
             Taking custom orders
           </span>
           <span className="text-ink-3 tabular-nums max-sm:hidden">
-            Made in India · {PRODUCTS.length} pieces on the plate
+            Made in India · {products.length} pieces on the plate
           </span>
         </p>
 
@@ -111,7 +113,7 @@ export function Hero() {
             </p>
           </div>
 
-          <HeroSlicer />
+          <HeroSlicer pieces={pieces} />
         </div>
       </div>
     </section>

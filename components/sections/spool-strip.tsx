@@ -2,7 +2,6 @@
 
 import { motion } from "motion/react";
 import { STUDIO_SPECS } from "@/lib/site-config";
-import { PRODUCTS } from "@/lib/products";
 import { revealChild, revealGroup, revealViewport } from "@/lib/motion";
 
 /**
@@ -10,7 +9,12 @@ import { revealChild, revealGroup, revealViewport } from "@/lib/motion";
  * a swatch of one piece's colour, so the strip reads as the filament shelf it is named
  * after and introduces the palette the rest of the page uses.
  */
-export function SpoolStrip() {
+export function SpoolStrip({
+  accents,
+}: {
+  /** The hero pieces' colours, in rotation order. */
+  accents: string[];
+}) {
   return (
     <section className="border-y border-line bg-bg-2" aria-label="Studio specs">
       <div className="wrap">
@@ -35,7 +39,7 @@ export function SpoolStrip() {
               key={s.term}
               className="grid content-start gap-2 border-l border-line px-4 py-5 before:mb-1 before:block before:h-1 before:w-8 before:rounded-full before:bg-(--piece) before:content-['']"
               style={
-                { "--piece": PRODUCTS[i % PRODUCTS.length].accent } as React.CSSProperties
+                { "--piece": accents[i % accents.length] } as React.CSSProperties
               }
               variants={revealChild}
             >

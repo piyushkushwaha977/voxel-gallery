@@ -5,12 +5,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { animate } from "motion/react";
 import {
-  PRODUCTS,
   sqSrc,
   sqSrcSet,
   wideSrcSet,
   type Box,
-  type Product,
+  type HeroPiece,
 } from "@/lib/products";
 import { clamp, formatNumber, formatPrice, formatTime } from "@/lib/format";
 import { useIsWide, usePrefersReducedMotion } from "@/hooks/use-media-query";
@@ -37,7 +36,7 @@ const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
-function boxFor(p: Product, isWide: boolean): Box {
+function boxFor(p: HeroPiece, isWide: boolean): Box {
   return isWide ? p.wide : p.sq;
 }
 
@@ -49,7 +48,11 @@ const BAR =
 const PLATE_LINK =
   "group/link inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent p-0 font-mono text-micro whitespace-nowrap text-mat-ink uppercase transition-colors hover:underline hover:underline-offset-4";
 
-export function HeroSlicer() {
+/**
+ * `pieces` are the hero's six slides in rotation order (lib/catalog-data.ts), read
+ * on the server and passed in by the hero.
+ */
+export function HeroSlicer({ pieces }: { pieces: HeroPiece[] }) {
   const reduced = usePrefersReducedMotion();
   const isWide = useIsWide();
   const sheet = useProductSheet();
@@ -63,7 +66,14 @@ export function HeroSlicer() {
   const [autoChoice, setAutoChoice] = useState<boolean | null>(null);
   const autoOn = autoChoice ?? !reduced;
 
-  const product = PRODUCTS[idx];
+  const product = pieces[idx];
+
+  /* The slides for the callbacks below, which are created once and must read the
+     current list without being re-created when it changes. */
+  const piecesRef = useRef(pieces);
+  useEffect(() => {
+    piecesRef.current = pieces;
+  }, [pieces]);
   const box = boxFor(product, isWide);
 
   /* ---------- element handles ---------- */
@@ -103,7 +113,7 @@ export function HeroSlicer() {
 
   /** Writes one slice position to the DOM. Mirrors the reference's setP(). */
   const setP = useCallback((value: number, mode: Mode) => {
-    const prod = PRODUCTS[idxRef.current];
+    const prod = piecesRef.current[idxRef.current];
     const b = boxFor(prod, isWideRef.current);
     const stage = stageRef.current;
     const body = bodyRef.current;
@@ -178,7 +188,7 @@ export function HeroSlicer() {
     const stage = stageRef.current;
     const body = bodyRef.current;
     if (!stage || !body) return;
-    const prod = PRODUCTS[idxRef.current];
+    const prod = piecesRef.current[idxRef.current];
     const b = boxFor(prod, isWideRef.current);
 
     const sw = stage.clientWidth || 1;
@@ -262,7 +272,8 @@ export function HeroSlicer() {
 
   /** Warms the next piece's photo so the swap does not flash. */
   const preloadNext = useCallback(() => {
-    const n = PRODUCTS[(idxRef.current + 1) % PRODUCTS.length];
+    const list = piecesRef.current;
+    const n = list[(idxRef.current + 1) % list.length];
     const im = new Image();
     if (isWideRef.current) {
       im.sizes = WIDE_SIZES;
@@ -282,7 +293,7 @@ export function HeroSlicer() {
       a.last = now;
       if (a.elapsed >= CYCLE) {
         a.elapsed = 0;
-        loadPieceRef.current((idxRef.current + 1) % PRODUCTS.length, true);
+        loadPieceRef.current((idxRef.current + 1) % piecesRef.current.length, true);
         preloadNext();
       }
       progRef.current?.style.setProperty(
@@ -480,7 +491,7 @@ export function HeroSlicer() {
       const slider = sliderRef.current;
       if (!slider) return;
       const r = slider.getBoundingClientRect();
-      const b = boxFor(PRODUCTS[idxRef.current], isWideRef.current);
+      const b = boxFor(piecesRef.current[idxRef.current], isWideRef.current);
       const yT = r.top + (r.height * b.top) / 100;
       const yB = r.top + (r.height * b.bottom) / 100;
       setP((yB - clientY) / (yB - yT), "preview");
@@ -560,8 +571,8 @@ export function HeroSlicer() {
   /* The pieces either side of this one in the queue, shown as slicer ghosts at the
      edges of the wide vitrine. Decoration only: applyBox() never measures them. */
   const queued = [
-    PRODUCTS[(idx + PRODUCTS.length - 1) % PRODUCTS.length],
-    PRODUCTS[(idx + 1) % PRODUCTS.length],
+    pieces[(idx + pieces.length - 1) % pieces.length],
+    pieces[(idx + 1) % pieces.length],
   ];
 
   return (
@@ -570,7 +581,9 @@ export function HeroSlicer() {
         className="slicer flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-vitrine-line bg-vitrine-shell text-on-vitrine shadow-e3 max-wide:max-w-2xl wide:col-span-2 wide:row-start-1"
         id="slicer"
         ref={figureRef}
-        style={{ "--vbg": product.bg } as React.CSSProperties}
+        /* each photo carries its own backdrop: the slide's 4:3 one from `wide` up,
+           the product's square one below */
+        style={{ "--vbg": isWide ? product.wideBg : product.bg } as React.CSSProperties}
       >
         <div className={cn(BAR, "flex items-center justify-between gap-4 border-b")}>
           <span>{specLabel}</span>
@@ -737,7 +750,7 @@ export function HeroSlicer() {
             {/* Six pieces, 3.5 seconds each: the current segment fills with --prog.
                 The thumbnails below carry the same information for assistive tech. */}
             <span className="flex gap-1" aria-hidden="true">
-              {PRODUCTS.map((p, i) => (
+              {pieces.map((p, i) => (
                 <span
                   key={p.id}
                   className="seg relative h-1 w-4 overflow-hidden rounded-full bg-line-2"
@@ -798,7 +811,7 @@ export function HeroSlicer() {
           role="group"
           aria-label="Print another piece"
         >
-          {PRODUCTS.map((p, i) => (
+          {pieces.map((p, i) => (
             <button
               key={p.id}
               type="button"

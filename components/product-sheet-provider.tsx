@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { PRODUCTS, PRODUCTS_BY_ID } from "@/lib/products";
+import { useCatalog } from "@/components/catalog-provider";
 import { ProductSheet } from "@/components/shelf/product-sheet";
 
 type SheetApi = {
@@ -40,9 +40,10 @@ const HASH_PREFIX = "#piece-";
  */
 export function ProductSheetProvider({ children }: { children: React.ReactNode }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const { products, byId } = useCatalog();
 
   const open = useCallback((id: string) => {
-    if (!PRODUCTS_BY_ID[id]) return;
+    if (!byId.has(id)) return;
     setOpenId(id);
     if (window.location.hash !== `${HASH_PREFIX}${id}`) {
       try {
@@ -51,7 +52,7 @@ export function ProductSheetProvider({ children }: { children: React.ReactNode }
         /* hash not available */
       }
     }
-  }, []);
+  }, [byId]);
 
   const close = useCallback(() => {
     setOpenId(null);
@@ -71,8 +72,8 @@ export function ProductSheetProvider({ children }: { children: React.ReactNode }
   const step = useCallback((delta: number) => {
     setOpenId((current) => {
       if (!current) return current;
-      const i = PRODUCTS.findIndex((p) => p.id === current);
-      const next = PRODUCTS[(i + delta + PRODUCTS.length) % PRODUCTS.length].id;
+      const i = products.findIndex((p) => p.id === current);
+      const next = products[(i + delta + products.length) % products.length].id;
       try {
         window.location.replace(`${HASH_PREFIX}${next}`);
       } catch {
@@ -80,7 +81,7 @@ export function ProductSheetProvider({ children }: { children: React.ReactNode }
       }
       return next;
     });
-  }, []);
+  }, [products]);
 
   /* Opening the page on #piece-<id>, and the back button, both land here. */
   useEffect(() => {
@@ -88,7 +89,7 @@ export function ProductSheetProvider({ children }: { children: React.ReactNode }
       const h = window.location.hash.slice(1);
       if (h.startsWith("piece-")) {
         const id = h.slice(6);
-        if (PRODUCTS_BY_ID[id]) setOpenId(id);
+        if (byId.has(id)) setOpenId(id);
       } else {
         setOpenId(null);
       }
@@ -96,7 +97,7 @@ export function ProductSheetProvider({ children }: { children: React.ReactNode }
     onHash();
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  }, [byId]);
 
   const api = useMemo<SheetApi>(
     () => ({ openId, open, close, step }),

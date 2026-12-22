@@ -2,7 +2,6 @@
 
 import { motion } from "motion/react";
 import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
-import { PRODUCTS } from "@/lib/products";
 
 /* Which piece's filament each step is drawn in: warm to cool as the order goes on. */
 const STEP_PIECES = [0, 2, 5, 1];
@@ -30,7 +29,12 @@ const STEPS = [
   },
 ];
 
-export function HowItWorks() {
+export function HowItWorks({
+  accents,
+}: {
+  /** The hero pieces' colours, in rotation order. */
+  accents: string[];
+}) {
   return (
     <section className="border-y border-line bg-bg-2 py-section" id="how" aria-labelledby="how-title">
       <div className="wrap">
@@ -69,7 +73,7 @@ export function HowItWorks() {
               style={
                 {
                   "--n": i + 1,
-                  "--piece": PRODUCTS[STEP_PIECES[i]].accent,
+                  "--piece": accents[STEP_PIECES[i]],
                 } as React.CSSProperties
               }
               variants={revealChild}
