@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Glass sits over a product photo, plain sits in the sheet beside the main CTA.
- * The count is the published total plus this visitor's own like, which is kept in
- * their browser only.
+ * A like puts the piece on the visitor's wishlist (hooks/use-likes.ts); signed out,
+ * the button sends them to log in instead. The count is the published total plus
+ * everyone's real likes.
  */
 /* Literal strings per variant: Tailwind's scanner cannot see `like--${variant}`. */
 const VARIANT = {
@@ -46,8 +47,9 @@ export function LikeButton({
         e.preventDefault();
         e.stopPropagation();
         const willBeOn = !on;
-        toggle(product.id);
-        if (willBeOn && !reduced) {
+        // false when nothing was liked (signed out: on the way to log in)
+        const liked = toggle(product.id);
+        if (liked && willBeOn && !reduced) {
           setPopping(false);
           // next frame, so the animation restarts even on a rapid re-like
           requestAnimationFrame(() => setPopping(true));

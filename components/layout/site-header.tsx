@@ -35,6 +35,9 @@ export function SiteHeader() {
      replaces it only once Clerk confirms a session. */
   const { isLoaded, isSignedIn } = useAuth();
   const signedIn = isLoaded && isSignedIn;
+  /* Links only an account sees. */
+  const accountLinks: { href: string; label: string; icon: IconName }[] = [];
+  if (signedIn) accountLinks.push({ href: "/wishlist", label: "Wishlist", icon: "i-heart" });
 
   /* The border appears as soon as the page moves, so the bar separates from the grid. */
   useEffect(() => {
@@ -70,7 +73,7 @@ export function SiteHeader() {
           <BrandLogo />
         </Link>
         <nav className="hidden gap-1 nav:flex" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
+          {[...NAV_ITEMS, ...accountLinks].map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -154,6 +157,19 @@ export function SiteHeader() {
           >
             <span className={MENU_TILE}>
               <Icon name={MENU_ICONS[item.href]} />
+            </span>
+            {item.label}
+          </Link>
+        ))}
+        {accountLinks.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={current(item.href)}
+            className={MENU_ROW}
+          >
+            <span className={MENU_TILE}>
+              <Icon name={item.icon} />
             </span>
             {item.label}
           </Link>

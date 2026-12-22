@@ -32,6 +32,8 @@ model User {
   role      Role     @default(client)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  likes Like[]
 }
 
 /// The shelf's categories: the same strings as CategoryId in lib/products.ts.
@@ -112,6 +114,7 @@ model Product {
 
   photos    ProductPhoto[]
   heroSlide HeroSlide?
+  likes     Like[]
 
   @@index([position])
 }
@@ -155,4 +158,17 @@ model HeroSlide {
   boxLeft   Float
   boxRight  Float
   updatedAt DateTime @updatedAt
+}
+
+/// A like, which is the wishlist: liking a piece puts it on your wishlist. One per
+/// user and piece; it goes when either does.
+model Like {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
 }
