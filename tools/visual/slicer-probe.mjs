@@ -7,6 +7,7 @@
  * so before/after can be compared exactly.
  */
 import { chromium } from "playwright";
+import { newContext } from "./context.mjs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -59,7 +60,7 @@ const read = async (page) =>
 const out = {};
 const browser = await chromium.launch();
 for (const w of [360, 768, 1100, 1280]) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: "reduce" });
+  const ctx = await newContext(browser, { viewport: { width: w, height: 900 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto(BASE, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);

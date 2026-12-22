@@ -4,6 +4,7 @@
  * EXPECT_CSS=<substring> guards against a dev server serving a cached stylesheet.
  */
 import { chromium } from "playwright";
+import { newContext } from "./context.mjs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -26,7 +27,7 @@ let shot = 0;
 const fails = [];
 
 async function assertFreshCss(browser) {
-  const ctx = await browser.newContext();
+  const ctx = await newContext(browser);
   const page = await ctx.newPage();
   let css = "";
   page.on("response", async (r) => {
@@ -103,7 +104,7 @@ async function run() {
   for (const vp of VIEWPORTS) {
     for (const theme of THEMES) {
       const tag = `${vp.name}-${theme}`;
-      const ctx = await browser.newContext({
+      const ctx = await newContext(browser, {
         viewport: { width: vp.width, height: vp.height },
         deviceScaleFactor: 1,
         reducedMotion: "reduce",

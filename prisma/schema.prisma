@@ -10,3 +10,26 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// The same two strings Clerk keeps in a user's publicMetadata.role.
+enum Role {
+  client
+  admin
+}
+
+/// One row per Clerk user. Clerk is the authority on who someone is and what role
+/// they have: the role rides in the session token, and every check reads it there.
+/// This row is a copy, kept in step by the Clerk webhook (app/api/webhooks/clerk),
+/// so the database can join a user to their likes and list users for the admin.
+model User {
+  id        String   @id @default(cuid())
+  /// Clerk's user id (user_...).
+  clerkId   String   @unique
+  /// The primary email address. Sign-up requires one on this instance.
+  email     String
+  name      String?
+  imageUrl  String?
+  role      Role     @default(client)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

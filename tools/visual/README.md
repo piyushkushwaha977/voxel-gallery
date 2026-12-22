@@ -42,6 +42,11 @@ EXPECT_CSS=art-ghost-film npm run visual:shots -- after
 
 If it aborts, stop the dev server, `rm -rf .next`, and start it again.
 
+**Every context comes from `context.mjs`,** which drops Clerk's bot-protection
+requests (`*.protect.clerk.com`). They probe ports that never answer, so without it
+no page reaches `networkidle` and every run times out on its first `goto`. Open new
+contexts through `newContext(browser, options)`, not `browser.newContext()`.
+
 **The noise floor is not zero.** Full-page shots (`-02-full`) can differ by one or two
 percent purely from lazy images decoding at different moments, and at 360px the FAQ
 shot moves with scroll position. Everything else should be pixel-identical. If you are

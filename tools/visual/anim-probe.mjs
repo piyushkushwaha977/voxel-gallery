@@ -4,10 +4,11 @@
  * browser which animations are live via Element.getAnimations().
  */
 import { chromium } from "playwright";
+import { newContext } from "./context.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
+const ctx = await newContext(browser, { viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
 const page = await ctx.newPage();
 
 const results = [];
@@ -119,7 +120,7 @@ try {
 }
 
 // 8. reduced motion really does suppress the hero entrance
-const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+const ctx2 = await newContext(browser, { viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 const p2 = await ctx2.newPage();
 await p2.goto(BASE, { waitUntil: "domcontentloaded" });
 await p2.waitForTimeout(120);

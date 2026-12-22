@@ -1,29 +1,32 @@
-import { auth } from "@clerk/nextjs/server";
 import { getCloudinary } from "@/lib/cloudinary";
 import { requireEnv } from "@/lib/env";
-
-type ParamsToSign = Record<string, string | number | boolean | undefined>;
+import { getViewer } from "@/lib/auth";
+import { SignUploadSchema } from "@/lib/validation";
 
 /**
  * POST /api/sign-cloudinary-params — the `signatureEndpoint` of a
  * <CldUploadWidget>: it signs the widget's upload parameters with the API secret,
- * which never leaves the server. Signed-in users only (401 otherwise), so an
- * anonymous visitor cannot upload into the account. Runs on Node.js (the default):
- * the Cloudinary SDK does not run on Edge.
+ * which never leaves the server. Only the admin panel uploads, so only an admin gets
+ * a signature: 401 signed out, 403 for anyone else. The role comes from the session
+ * token (lib/auth.ts), not the database. Runs on Node.js (the default): the
+ * Cloudinary SDK does not run on Edge.
  */
 export async function POST(request: Request) {
-  const { isAuthenticated } = await auth();
-  if (!isAuthenticated) {
+  const viewer = await getViewer();
+  if (!viewer) {
     return Response.json({ error: "Sign in to upload" }, { status: 401 });
   }
+  if (viewer.role !== "admin") {
+    return Response.json({ error: "Only an admin can upload" }, { status: 403 });
+  }
 
-  const body = (await request.json().catch(() => null)) as { paramsToSign?: ParamsToSign } | null;
-  if (!body?.paramsToSign || typeof body.paramsToSign !== "object") {
+  const parsed = SignUploadSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
     return Response.json({ error: "Missing paramsToSign" }, { status: 400 });
   }
 
   const signature = getCloudinary().utils.api_sign_request(
-    body.paramsToSign,
+    parsed.data.paramsToSign,
     requireEnv("CLOUDINARY_API_SECRET"),
   );
 
