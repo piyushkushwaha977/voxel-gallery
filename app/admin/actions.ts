@@ -1,0 +1,291 @@
+"use server";
+
+import { clerkClient } from "@clerk/nextjs/server";
+import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { AuthError, requireAdmin } from "@/lib/auth";
+import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
+import { deleteImage } from "@/lib/cloudinary";
+import { db } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma/client";
+import { formValues, type FormState } from "@/lib/admin-form";
+import { syncAllUsers } from "@/lib/users";
+import {
+  CreateProductSchema,
+  DeleteProductSchema,
+  HeroPhotoSchema,
+  SetRoleSchema,
+  UpdateProductSchema,
+} from "@/lib/validation";
+
+/*
+ * The admin panel's writes. A Server Action is a public POST endpoint, so every one
+ * starts by asking for an admin (a session-token read, no query) and parses its form
+ * with zod before it touches the database. After a write the shop's cached catalogue
+ * is expired (updateTag), so every page shows the change on its next view.
+ *
+ * Uploads that a save replaces, or that belonged to a deleted piece, are removed from
+ * Cloudinary. Only `imageId`s: the seeded pieces' local files are never touched.
+ */
+
+async function adminOrError(): Promise<FormState | null> {
+  try {
+    await requireAdmin();
+    return null;
+  } catch (err) {
+    if (err instanceof AuthError) return { status: "error", message: err.message };
+    throw err;
+  }
+}
+
+function invalid(error: z.ZodError): FormState {
+  return {
+    status: "error",
+    message: "Check the highlighted fields.",
+    fieldErrors: z.flattenError(error).fieldErrors as FormState["fieldErrors"],
+  };
+}
+
+/** Deletes an upload the database no longer points at. A failure is logged, never fatal. */
+async function dropUpload(publicId: string | null | undefined): Promise<void> {
+  if (!publicId) return;
+  try {
+    await deleteImage(publicId);
+  } catch (err) {
+    console.error("Could not delete a replaced Cloudinary upload:", publicId, err);
+  }
+}
+
+type ProductInput = z.infer<typeof UpdateProductSchema>;
+
+/** The editable columns, shared by create and update. */
+function productColumns(d: ProductInput) {
+  return {
+    title: d.title,
+    category: d.category,
+    kind: d.kind,
+    price: d.price,
+    tags: d.tags,
+    blurb: d.blurb,
+    description: d.description,
+    alt: d.alt,
+    bg: d.bg,
+    accent: d.accent,
+    boxTop: d.boxTop,
+    boxBottom: d.boxBottom,
+    boxLeft: d.boxLeft,
+    boxRight: d.boxRight,
+    heightMm: d.heightMm,
+    base: d.base,
+    material: d.material,
+    layerMm: d.layerMm,
+    printMins: d.printMins,
+    used: d.used,
+    finish: d.finish,
+    lead: d.lead,
+  };
+}
+
+/* ---------- products ---------- */
+
+export async function createProduct(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = CreateProductSchema.safeParse(formValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+
+  if (await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } })) {
+    return {
+      status: "error",
+      message: "Check the highlighted fields.",
+      fieldErrors: { slug: ["Another piece already uses this slug"] },
+    };
+  }
+
+  // The next catalogue number after the highest, and the last place on the shelf.
+  const [numbers, last] = await Promise.all([
+    db.product.findMany({ select: { no: true } }),
+    db.product.findFirst({ orderBy: { position: "desc" }, select: { position: true } }),
+  ]);
+  const highest = Math.max(0, ...numbers.map((r) => Number.parseInt(r.no, 10) || 0));
+
+  try {
+    await db.product.create({
+      data: {
+        ...productColumns(d),
+        slug: d.slug,
+        no: String(highest + 1).padStart(3, "0"),
+        position: (last?.position ?? 0) + 1,
+        baseLikes: 0,
+        img: null,
+        imageId: d.imageId,
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return { status: "error", message: "That slug or catalogue number was just taken. Save again." };
+    }
+    throw err;
+  }
+
+  updateTag(PRODUCTS_TAG);
+  redirect(`/admin/products?created=${d.slug}`);
+}
+
+export async function updateProduct(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = UpdateProductSchema.safeParse(formValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+
+  const current = await db.product.findUnique({
+    where: { slug: d.slug },
+    select: { id: true, imageId: true },
+  });
+  if (!current) return { status: "error", message: "This piece no longer exists." };
+
+  const newPhoto = d.imageId && d.imageId !== current.imageId ? d.imageId : null;
+  await db.product.update({
+    where: { id: current.id },
+    data: { ...productColumns(d), ...(newPhoto ? { imageId: newPhoto, img: null } : {}) },
+  });
+  if (newPhoto) await dropUpload(current.imageId);
+
+  updateTag(PRODUCTS_TAG);
+  refresh();
+  return { status: "saved", message: "Saved. Every page shows it on its next view." };
+}
+
+export async function deleteProduct(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = DeleteProductSchema.safeParse(formValues(formData));
+  if (!parsed.success) return { status: "error", message: "No such piece." };
+  const { slug } = parsed.data;
+
+  const product = await db.product.findUnique({
+    where: { slug },
+    select: {
+      id: true,
+      imageId: true,
+      heroSlide: { select: { position: true } },
+      photos: { select: { imageId: true } },
+    },
+  });
+  if (!product) return { status: "error", message: "This piece no longer exists." };
+  if (product.heroSlide) {
+    return {
+      status: "error",
+      message: `This piece is hero slide ${product.heroSlide.position}. The hero's six pieces can't be deleted.`,
+    };
+  }
+
+  try {
+    // Its extra photos and its likes go with it (cascades).
+    await db.product.delete({ where: { id: product.id } });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+      return { status: "error", message: "This piece is on the hero, which can't lose a slide." };
+    }
+    throw err;
+  }
+  await Promise.all([product.imageId, ...product.photos.map((p) => p.imageId)].map(dropUpload));
+
+  updateTag(PRODUCTS_TAG);
+  redirect(`/admin/products?deleted=${slug}`);
+}
+
+/* ---------- the hero ---------- */
+
+/**
+ * Replaces one slide's photo, and sets the piece's box in it and the backdrop. The
+ * only change a slide ever takes: there is no way to add, remove or reorder slides.
+ */
+export async function replaceHeroPhoto(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = HeroPhotoSchema.safeParse(formValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+
+  const slide = await db.heroSlide.findUnique({
+    where: { position: d.position },
+    select: { id: true, imageId: true },
+  });
+  if (!slide) return { status: "error", message: "There is no such slide." };
+
+  const newPhoto = d.imageId && d.imageId !== slide.imageId ? d.imageId : null;
+  await db.heroSlide.update({
+    where: { id: slide.id },
+    data: {
+      bg: d.bg,
+      boxTop: d.boxTop,
+      boxBottom: d.boxBottom,
+      boxLeft: d.boxLeft,
+      boxRight: d.boxRight,
+      ...(newPhoto ? { imageId: newPhoto, img: null } : {}),
+    },
+  });
+  if (newPhoto) await dropUpload(slide.imageId);
+
+  updateTag(HERO_TAG);
+  refresh();
+  return { status: "saved", message: "Saved. The hero shows it on its next view." };
+}
+
+/* ---------- users ---------- */
+
+/**
+ * Makes someone an admin or a client. Clerk is the authority, so its metadata is
+ * written first and the database copy after; the person's session token carries the
+ * new role from its next refresh, within about a minute.
+ */
+export async function setUserRole(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = SetRoleSchema.safeParse(formValues(formData));
+  if (!parsed.success) return { status: "error", message: "That is not a user or a role." };
+  const d = parsed.data;
+
+  const target = await db.user.findUnique({ where: { clerkId: d.clerkId }, select: { role: true } });
+  if (!target) return { status: "error", message: "Not in the list any more. Sync from Clerk, then try again." };
+  if (target.role === d.role) return { status: "saved", message: "Nothing to change." };
+
+  if (target.role === "admin") {
+    const admins = await db.user.count({ where: { role: "admin" } });
+    if (admins <= 1) {
+      return { status: "error", message: "This is the last admin. Make someone else an admin first." };
+    }
+  }
+
+  const client = await clerkClient();
+  await client.users.updateUserMetadata(d.clerkId, { publicMetadata: { role: d.role } });
+  await db.user.update({ where: { clerkId: d.clerkId }, data: { role: d.role } });
+
+  refresh();
+  return {
+    status: "saved",
+    message: `Now ${d.role === "admin" ? "an admin" : "a client"}. Their session picks it up within about a minute.`,
+  };
+}
+
+/** Copies every Clerk user into the table, for anyone the webhook has not delivered. */
+export async function syncUsers(): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const { synced, removed } = await syncAllUsers();
+  refresh();
+  return {
+    status: "saved",
+    message: `Synced ${synced} ${synced === 1 ? "user" : "users"} from Clerk${removed ? `, removed ${removed} no longer there` : ""}.`,
+  };
+}

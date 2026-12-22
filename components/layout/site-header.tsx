@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { GENERAL_MSG, LOGIN_HREF, NAV_ITEMS } from "@/lib/site-config";
+import { roleFromClaims } from "@/lib/roles";
 import { waLink } from "@/lib/format";
 import { Icon, type IconName } from "@/components/icons";
 import { BrandLogo } from "./brand";
@@ -33,11 +34,15 @@ export function SiteHeader() {
   /* Not Clerk's <Show>: it renders nothing until Clerk has loaded, so "Log in" would
      blink out on every page load. Signed out is the default; the account button
      replaces it only once Clerk confirms a session. */
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, sessionClaims } = useAuth();
   const signedIn = isLoaded && isSignedIn;
-  /* Links only an account sees. */
+  /* Links only an account sees. The Admin link is a convenience read from the
+     session token; proxy.ts and every admin action check the role for real. */
   const accountLinks: { href: string; label: string; icon: IconName }[] = [];
   if (signedIn) accountLinks.push({ href: "/wishlist", label: "Wishlist", icon: "i-heart" });
+  if (signedIn && roleFromClaims(sessionClaims) === "admin") {
+    accountLinks.push({ href: "/admin", label: "Admin", icon: "i-grid" });
+  }
 
   /* The border appears as soon as the page moves, so the bar separates from the grid. */
   useEffect(() => {

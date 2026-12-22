@@ -24,3 +24,18 @@ export function getCloudinary() {
   }
   return cloudinary;
 }
+
+/**
+ * Deletes one upload by public id and purges its CDN copies. An asset that is
+ * already gone counts as done. Only ever called for an `imageId` the admin replaced
+ * or deleted: the seeded pieces' local files under public/img are never touched.
+ */
+export async function deleteImage(publicId: string): Promise<void> {
+  const res = (await getCloudinary().uploader.destroy(publicId, {
+    resource_type: "image",
+    invalidate: true,
+  })) as { result?: string };
+  if (res.result !== "ok" && res.result !== "not found") {
+    throw new Error(`Cloudinary did not delete ${publicId}: ${res.result ?? "no result"}`);
+  }
+}
