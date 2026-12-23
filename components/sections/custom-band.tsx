@@ -13,6 +13,7 @@ import {
   type EstSize,
   type EstType,
 } from "@/lib/estimator";
+import { useWaLink } from "@/components/contact-provider";
 import { reveal, revealViewport } from "@/lib/motion";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
@@ -44,6 +45,7 @@ function BandRuler() {
 export function CustomBand() {
   const [sel, setSel] = useState<EstSelection>(EST_DEFAULT);
   const result = estimate(sel);
+  const waLink = useWaLink();
 
   return (
     <section className="art-band-grid relative bg-band text-band-ink" id="custom" aria-labelledby="custom-title">
@@ -161,7 +163,7 @@ export function CustomBand() {
           <div className="flex flex-wrap items-center gap-3">
             <a
               className={btn({ variant: "cta" })}
-              href={result.waHref}
+              href={waLink(result.message)}
               target="_blank"
               rel="noopener"
             >

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { GENERAL_MSG, LOGIN_HREF, NAV_ITEMS } from "@/lib/site-config";
 import { roleFromClaims } from "@/lib/roles";
-import { waLink } from "@/lib/format";
+import { useWaLink } from "@/components/contact-provider";
 import { Icon, type IconName } from "@/components/icons";
 import { BrandLogo } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
@@ -36,13 +36,13 @@ export function SiteHeader() {
      replaces it only once Clerk confirms a session. */
   const { isLoaded, isSignedIn, sessionClaims } = useAuth();
   const signedIn = isLoaded && isSignedIn;
+  const isAdmin = signedIn && roleFromClaims(sessionClaims) === "admin";
+  const waLink = useWaLink();
   /* Links only an account sees. The Admin link is a convenience read from the
      session token; proxy.ts and every admin action check the role for real. */
   const accountLinks: { href: string; label: string; icon: IconName }[] = [];
   if (signedIn) accountLinks.push({ href: "/wishlist", label: "Wishlist", icon: "i-heart" });
-  if (signedIn && roleFromClaims(sessionClaims) === "admin") {
-    accountLinks.push({ href: "/admin", label: "Admin", icon: "i-grid" });
-  }
+  if (isAdmin) accountLinks.push({ href: "/admin", label: "Admin", icon: "i-grid" });
 
   /* The border appears as soon as the page moves, so the bar separates from the grid. */
   useEffect(() => {
@@ -104,7 +104,17 @@ export function SiteHeader() {
         <ThemeToggle className="max-nav:hidden" />
         {signedIn ? (
           // in the bar at every width: the phone menu has no account row once signed in
-          <UserButton appearance={{ elements: { userButtonTrigger: "size-11 justify-center rounded-md" } }} />
+          <UserButton appearance={{ elements: { userButtonTrigger: "size-11 justify-center rounded-md" } }}>
+            {isAdmin && (
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Admin panel"
+                  labelIcon={<Icon name="i-grid" className="size-4" />}
+                  href="/admin"
+                />
+              </UserButton.MenuItems>
+            )}
+          </UserButton>
         ) : (
           <Link
             href={LOGIN_HREF}

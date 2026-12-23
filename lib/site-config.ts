@@ -1,15 +1,11 @@
 /**
  * Single source of truth for contact details and standing copy.
- * These values are carried over verbatim from the original Voxel site, where the
- * Instagram handle in particular is a sample: it contains a hyphen, which Instagram
- * does not allow, so the DM link cannot reach a real account until a real handle
- * replaces it. Swap the three CONTACT fields and the whole site follows.
+ * The WhatsApp number is not here: the admin edits it at /admin/settings, and it is
+ * read through lib/settings-data.ts (server) or useWaLink() (client components).
  */
 export const CONTACT = {
-  /** WhatsApp number with the 91 country code and no plus sign. */
-  whatsapp: "916260977854",
   email: "madebyvoxel@gmail.com",
-  instagram: "voxel-sample",
+  instagram: "voxelco.3d",
 } as const;
 
 /** Profile page: has a Message button, and works on desktop where ig.me links do not. */
@@ -51,7 +47,7 @@ export const LOGIN_HREF = "/login";
 export const FOOTER = {
   copyright: "© 2026 Voxel · 3D prints, finished by hand",
   disclaimer:
-    "Design preview. Products, prices, likes and the Instagram link are samples.",
+    "Design preview. Products, prices and likes are samples.",
 } as const;
 
 /** Studio specs strip under the hero. */

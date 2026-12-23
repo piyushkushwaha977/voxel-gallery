@@ -6,7 +6,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { IconSprite } from "@/components/icons";
 import { Toaster } from "@/components/ui/sonner";
 import { CatalogProvider } from "@/components/catalog-provider";
+import { ContactProvider } from "@/components/contact-provider";
 import { getAllProducts } from "@/lib/catalog-data";
+import { getWhatsappNumber } from "@/lib/settings-data";
 import "./globals.css";
 
 /*
@@ -29,7 +31,7 @@ const martianMono = Martian_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Voxel Landing Page",
+  title: "Voxel-Studio",
   description:
     "3D-printed action figures, miniatures, frames, lamps and desk pieces, finished by hand.",
 };
@@ -41,11 +43,17 @@ export const viewport: Viewport = {
 };
 
 /**
- * The product list every client component reads (search, shelf, sheet). A cached
- * query, so it is part of the prerendered shell and costs no request per page view.
+ * What client components read from the database: the product list (search, shelf,
+ * sheet) and the WhatsApp number. Cached queries, so they are part of the prerendered
+ * shell and cost no request per page view.
  */
-async function Catalog({ children }: { children: React.ReactNode }) {
-  return <CatalogProvider products={await getAllProducts()}>{children}</CatalogProvider>;
+async function ShopData({ children }: { children: React.ReactNode }) {
+  const [products, whatsapp] = await Promise.all([getAllProducts(), getWhatsappNumber()]);
+  return (
+    <ContactProvider whatsapp={whatsapp}>
+      <CatalogProvider products={products}>{children}</CatalogProvider>
+    </ContactProvider>
+  );
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -62,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             `utilities` at the top of globals.css; unlayered, they beat every utility. */}
         <ClerkProvider appearance={{ theme: shadcn, cssLayerName: "clerk" }}>
           <ThemeProvider>
-            <Catalog>{children}</Catalog>
+            <ShopData>{children}</ShopData>
             <IconSprite />
             <Toaster />
           </ThemeProvider>

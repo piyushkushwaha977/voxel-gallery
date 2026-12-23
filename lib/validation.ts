@@ -151,3 +151,21 @@ export const SetRoleSchema = z.object({
   clerkId: z.string().regex(/^user_[A-Za-z0-9]+$/, "Not a Clerk user id"),
   role: z.enum(ROLES),
 });
+
+/**
+ * The shop's settings. The number is typed however people write one ("+91 98765
+ * 43210") and stored the way wa.me wants it: country code first, digits only. Eleven
+ * digits is the least a country code plus a ten-digit number can be.
+ */
+export const SettingsSchema = z.object({
+  whatsapp: z
+    .string()
+    .transform((v) => v.replace(/[\s+().-]/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Required")
+        .regex(/^\d*$/, "Only digits, spaces and a leading +")
+        .regex(/^[1-9]\d{10,14}$/, "Include the country code, e.g. +91 98765 43210"),
+    ),
+});

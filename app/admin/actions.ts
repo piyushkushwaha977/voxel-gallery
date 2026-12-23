@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AuthError, requireAdmin } from "@/lib/auth";
 import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
 import { deleteImage } from "@/lib/cloudinary";
+import { SETTINGS_TAG } from "@/lib/settings-data";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { formValues, type FormState } from "@/lib/admin-form";
@@ -16,6 +17,7 @@ import {
   DeleteProductSchema,
   HeroPhotoSchema,
   SetRoleSchema,
+  SettingsSchema,
   UpdateProductSchema,
 } from "@/lib/validation";
 
@@ -238,6 +240,23 @@ export async function replaceHeroPhoto(_prev: FormState, formData: FormData): Pr
   updateTag(HERO_TAG);
   refresh();
   return { status: "saved", message: "Saved. The hero shows it on its next view." };
+}
+
+/* ---------- settings ---------- */
+
+/** Saves the shop's settings: one row, always there (the migration inserted it). */
+export async function saveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = SettingsSchema.safeParse(formValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+
+  await db.shopSettings.update({ where: { id: 1 }, data: parsed.data });
+
+  updateTag(SETTINGS_TAG);
+  refresh();
+  return { status: "saved", message: "Saved. Every WhatsApp button now opens this number." };
 }
 
 /* ---------- users ---------- */

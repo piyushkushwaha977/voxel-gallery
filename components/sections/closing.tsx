@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { GENERAL_MSG, instagramDmUrl } from "@/lib/site-config";
-import { waLink } from "@/lib/format";
+import { useWaLink } from "@/components/contact-provider";
 import { reveal, revealViewport } from "@/lib/motion";
 import { useIsTouch } from "@/hooks/use-media-query";
 import { Icon } from "@/components/icons";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 export function Closing() {
   const isTouch = useIsTouch();
+  const waLink = useWaLink();
 
   return (
     <section className="pt-section" id="closing" aria-labelledby="closing-title">

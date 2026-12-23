@@ -1,5 +1,3 @@
-import { CONTACT } from "./site-config";
-
 /** Rupees, no paise: 3499 -> "₹3,499". */
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -30,7 +28,10 @@ export function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** A wa.me link carrying a pre-filled message. */
-export function waLink(text: string): string {
-  return `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(text)}`;
+/**
+ * A wa.me link carrying a pre-filled message. `number` is country code first, digits
+ * only: getWhatsappNumber() on the server; client components use useWaLink() instead.
+ */
+export function waLink(number: string, text: string): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

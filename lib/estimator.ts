@@ -1,4 +1,4 @@
-import { formatPrice, waLink } from "./format";
+import { formatPrice } from "./format";
 
 export type EstType = "figure" | "frame" | "lamp" | "keychain" | "desk";
 export type EstSize = "s" | "m" | "l";
@@ -91,8 +91,8 @@ export type Estimate = {
   daysTo: number;
   /** Formatted as "Ready in about 11 to 15 days". */
   daysLabel: string;
-  /** wa.me link carrying the selection and the quoted range. */
-  waHref: string;
+  /** The WhatsApp message carrying the selection and the quoted range. */
+  message: string;
 };
 
 /**
@@ -120,8 +120,6 @@ export function estimate(sel: EstSelection): Estimate {
     daysFrom,
     daysTo,
     daysLabel: `Ready in about ${daysFrom} to ${daysTo} days`,
-    waHref: waLink(
-      `Hi! I'd like a custom ${t.label}, ${s.label} (about ${s.cm} cm), ${f.label}. The site estimate was ${formatPrice(low)} to ${formatPrice(high)}. I'll send my reference next.`,
-    ),
+    message: `Hi! I'd like a custom ${t.label}, ${s.label} (about ${s.cm} cm), ${f.label}. The site estimate was ${formatPrice(low)} to ${formatPrice(high)}. I'll send my reference next.`,
   };
 }

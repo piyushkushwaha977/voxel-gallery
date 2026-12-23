@@ -172,3 +172,12 @@ model Like {
   @@id([userId, productId])
   @@index([productId])
 }
+
+/// The shop's own settings, edited at /admin/settings. Always exactly one row: `id` is
+/// held to 1 by a CHECK, and the migration that made the table also inserted the row.
+model ShopSettings {
+  id        Int      @id @default(1)
+  /// WhatsApp number as wa.me wants it: country code first, digits only (a CHECK).
+  whatsapp  String
+  updatedAt DateTime @updatedAt
+}

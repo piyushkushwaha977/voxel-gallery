@@ -14,6 +14,7 @@ import {
   type ProductFilter,
 } from "@/lib/catalog";
 import { getCategoryCounts, getProducts } from "@/lib/catalog-data";
+import { getWhatsappNumber } from "@/lib/settings-data";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { ENTER, enterStep } from "@/lib/motion";
@@ -89,10 +90,11 @@ export async function ExploreResults({
   searchParams: PageProps<"/explore">["searchParams"];
 }) {
   const filter = parseFilter(await searchParams);
-  const [list, counts, all] = await Promise.all([
+  const [list, counts, all, whatsapp] = await Promise.all([
     getProducts(filter),
     getCategoryCounts(),
     getProducts(),
+    getWhatsappNumber(),
   ]);
   const covers = categoryCovers(all);
 
@@ -308,6 +310,7 @@ export async function ExploreResults({
               <a
                 className={btn({ size: "sm" })}
                 href={waLink(
+                  whatsapp,
                   filter.q ? `${GENERAL_MSG} I'm looking for: ${filter.q}` : GENERAL_MSG,
                 )}
                 target="_blank"

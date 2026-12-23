@@ -1,6 +1,7 @@
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { getAllProducts, getHeroPieces } from "@/lib/catalog-data";
+import { getWhatsappNumber } from "@/lib/settings-data";
 import { Icon } from "@/components/icons";
 import { HeroSlicer } from "@/components/slicer/hero-slicer";
 import { btn } from "@/lib/button";
@@ -27,8 +28,12 @@ function step(i: number): React.CSSProperties {
 }
 
 export async function Hero() {
-  // Both are cached reads (lib/catalog-data.ts), prerendered with the page.
-  const [pieces, products] = await Promise.all([getHeroPieces(), getAllProducts()]);
+  // All cached reads (lib/catalog-data.ts, lib/settings-data.ts), prerendered with the page.
+  const [pieces, products, whatsapp] = await Promise.all([
+    getHeroPieces(),
+    getAllProducts(),
+    getWhatsappNumber(),
+  ]);
   return (
     <section
       className="art-mat-grid relative isolate pt-8 pb-section sm:pt-column"
@@ -93,7 +98,7 @@ export async function Hero() {
             >
               <a
                 className={cn(btn(), "max-sm:flex-auto")}
-                href={waLink(GENERAL_MSG)}
+                href={waLink(whatsapp, GENERAL_MSG)}
                 target="_blank"
                 rel="noopener"
               >

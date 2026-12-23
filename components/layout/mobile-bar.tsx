@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CONTACT, GENERAL_MSG } from "@/lib/site-config";
-import { waLink } from "@/lib/format";
+import { useWaLink } from "@/components/contact-provider";
 import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function MobileBar() {
   const [on, setOn] = useState(false);
   const copy = useCopy();
+  const waLink = useWaLink();
   const seen = useRef({ heroCtas: true, closing: false });
 
   useEffect(() => {

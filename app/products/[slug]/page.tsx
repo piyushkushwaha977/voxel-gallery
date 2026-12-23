@@ -30,6 +30,14 @@ import { Reveal, RevealItem, RevealList } from "@/components/motion/reveal";
  * generateStaticParams lists every slug at build time, so each product page is
  * prerendered to static HTML instead of being rendered on each visit.
  */
+/**
+ * Lets the page wait for its piece instead of needing a placeholder shell. An admin
+ * save expires the cached catalogue, and the next view then renders this page again;
+ * without this line that render fails and every product page answers 500 (production
+ * only: neither the build nor the dev server shows it).
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
   const slugs = await getProductSlugs();
   return slugs.map((slug) => ({ slug }));

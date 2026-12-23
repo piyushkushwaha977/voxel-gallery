@@ -1,7 +1,8 @@
 "use client";
 
 import type { Product } from "@/lib/products";
-import { formatPrice, waLink } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { useWaLink } from "@/components/contact-provider";
 import { instagramDmUrl } from "@/lib/site-config";
 import { useIsTouch } from "@/hooks/use-media-query";
 import { useCopy } from "@/hooks/use-copy";
@@ -25,6 +26,7 @@ export function ProductContact({
 }) {
   const isTouch = useIsTouch();
   const copy = useCopy();
+  const waLink = useWaLink();
   const noteId = `${idPrefix}-ig-note`;
 
   const ask = `Hi! I'm interested in No. ${product.no}, ${product.title} (${formatPrice(

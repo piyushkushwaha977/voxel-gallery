@@ -10,7 +10,8 @@ import { sqSrc, type Product } from "@/lib/products";
 import { useCatalog } from "@/components/catalog-provider";
 import { categoryCovers, exploreHref, INTENTS, productHref } from "@/lib/catalog";
 import { searchCategories, searchProducts } from "@/lib/search";
-import { formatPrice, waLink } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { useWaLink } from "@/components/contact-provider";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { usePrefersReducedMotion } from "@/hooks/use-media-query";
@@ -140,6 +141,7 @@ export function SiteSearch() {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(-1);
   const router = useRouter();
+  const waLink = useWaLink();
   const { recent, remember, clear } = useRecentSearches();
 
   useEffect(() => {
