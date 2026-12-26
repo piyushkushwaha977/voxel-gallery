@@ -45,7 +45,9 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 local     public/img/<img>-560.webp, -896.webp            square: cards, sheet, page
           public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only
           public/img/gallery/<file>-560.webp, -896.webp    extra photos
+          public/img/<img>-og.jpg                          the shared-link picture (npm run og)
 Cloudinary getCldImageUrl(id, c_fill, g_auto) at the same sizes
+          previewImage(): the main photo on its backdrop, 1200 x 630 JPEG, for shared links
           videoClip(): the clip at most 1280px wide, and its first frame as the cover
 ```
 
