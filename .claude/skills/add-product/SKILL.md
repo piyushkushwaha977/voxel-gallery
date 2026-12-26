@@ -1,13 +1,13 @@
 ---
 name: add-product
-description: Add, edit or remove a Voxel product or its photos — where products live (Neon, via Prisma), the Product and HeroSlide tables, the No. numbering, the category and tag enums, the photo rules (local public/img set or a Cloudinary upload), the fixed six hero slides, and the seed. Use when adding, removing or editing a shelf product, its photos, or a hero slide's photo.
+description: Add, edit, hide, reorder or remove a Voxel product, its photos or its video — where products live (Neon, via Prisma), the Product and HeroSlide tables, the No. numbering, the category and tag enums, the photo rules (local public/img set or a Cloudinary upload), the fixed six hero slides, and the seed. Use when adding, removing, hiding or editing a shelf product, its photos or video, the shelf order, or a hero slide's photo.
 ---
 
 # Products
 
 Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `prisma/schema.prisma`). Pages read them through `lib/catalog-data.ts`, one cached query tagged `products` (and `hero`); client components get the list from `useCatalog()`. Nothing in the app imports product data from a file.
 
-- **The admin panel is the way to add, edit or delete a product**, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
+- **The admin panel is the way to add, edit, hide, reorder or delete a product**, to give it extra photos and a video, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
 - **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). The seed is create-only: it never overwrites a row that exists.
 
 `$ARGUMENTS` may name the product. If the physical details (height, material, layer height, print time, lead time) or the photo are missing, ask: they cannot be invented, and `heightMm`/`layerMm`/`printMins` feed the layer count and print-time copy.
@@ -30,10 +30,12 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 | `boxTop/Bottom/Left/Right` | where the piece sits in the square photo, % of the frame: the height ruler's box |
 | `heightMm`, `layerMm`, `printMins` | numbers; `layers` is derived (`round(heightMm / layerMm)`) |
 | `base`, `material`, `used`, `finish`, `lead` | display strings, e.g. `"Ø 80 mm round base"`, `"10 to 14 days"` |
-| `videoFile`/`videoAlt`/`videoPoster` | optional, at most one clip in `public/video` |
-| `position` | shelf order ("Featured") |
+| `videoFile` + `videoPoster` / `videoId` | optional, at most one clip: a local pair in `public/video` **or** a Cloudinary public id, never both (a CHECK). An upload's cover is its first frame. |
+| `videoAlt` | what the clip shows; required with either |
+| `position` | shelf order ("Featured"); the admin's Move up / Move down renumber it 1, 2, 3… |
+| `hidden` | off the shop everywhere, its own page included; likes are kept. Never a hero piece. |
 
-`ProductPhoto` rows are the extra photos on the product page, in `position` order: `file` (a square pair in `public/img/gallery`) or `imageId`.
+`ProductPhoto` rows are the extra photos on the product page, in `position` order: `file` (a square pair in `public/img/gallery`) or `imageId`, each with an `alt`. At most 8. A save in the admin rewrites all of a piece's rows, so never keep a row id.
 
 ## Photos
 
@@ -44,6 +46,7 @@ local     public/img/<img>-560.webp, -896.webp            square: cards, sheet, 
           public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only
           public/img/gallery/<file>-560.webp, -896.webp    extra photos
 Cloudinary getCldImageUrl(id, c_fill, g_auto) at the same sizes
+          videoClip(): the clip at most 1280px wide, and its first frame as the cover
 ```
 
 The admin's box editor measures the box on exactly these crops. Markup stays plain `<img>` with an `eslint-disable` for `@next/next/no-img-element`.
