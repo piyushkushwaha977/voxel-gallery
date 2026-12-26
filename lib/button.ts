@@ -10,11 +10,15 @@ import { cva, type VariantProps } from "class-variance-authority";
  *   md  52px  primary actions
  *   sm  44px  secondary controls
  * Icons inherit <Icon>'s 20px default.
+ *
+ * Each variant names its own border colour. A shared one in the base would sit in the
+ * same class list as ghost's, where the stylesheet's order picks the winner, and the
+ * outline was the one that lost.
  */
 export const btn = cva(
   [
     "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md",
-    "border border-transparent font-body font-semibold whitespace-nowrap no-underline",
+    "border font-body font-semibold whitespace-nowrap no-underline",
     // the duration and curve come from the theme's transition defaults
     "transition-[background-color,border-color,color,transform,filter]",
     "active:translate-y-px",
@@ -22,10 +26,10 @@ export const btn = cva(
   {
     variants: {
       variant: {
-        primary: "bg-mat text-on-mat hover:bg-mat-hover active:brightness-95",
+        primary: "border-transparent bg-mat text-on-mat hover:bg-mat-hover active:brightness-95",
         ghost:
           "border-line-2 bg-transparent text-ink hover:border-ink hover:bg-bg-2 active:bg-line",
-        cta: "bg-cta text-on-cta hover:bg-cta-hover active:brightness-95",
+        cta: "border-transparent bg-cta text-on-cta hover:bg-cta-hover active:brightness-95",
       },
       size: {
         // text-[size]/[leading] as one token: cn() drops a separate leading-* when a

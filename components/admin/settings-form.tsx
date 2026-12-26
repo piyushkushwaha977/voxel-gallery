@@ -61,7 +61,7 @@ export function SettingsForm({ whatsapp }: { whatsapp: string }) {
           {pending ? "Saving…" : "Save changes"}
         </button>
         <a
-          className={cn(btn({ variant: "ghost" }))}
+          className={btn({ variant: "ghost" })}
           href={waLink(whatsapp, "Testing the Voxel website's WhatsApp button.")}
           target="_blank"
           rel="noopener"

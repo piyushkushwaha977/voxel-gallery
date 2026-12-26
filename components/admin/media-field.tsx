@@ -223,7 +223,7 @@ export function MediaField({
           {video ? (
             <button
               type="button"
-              className={cn(btn({ variant: "ghost", size: "sm" }))}
+              className={btn({ variant: "ghost", size: "sm" })}
               onClick={() => {
                 setVideo(null);
                 setNote("Video removed. It leaves the shop when you save.");

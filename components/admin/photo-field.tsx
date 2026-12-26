@@ -165,7 +165,7 @@ export function PhotoField({
           />
           <button
             type="button"
-            className={cn(btn({ variant: "ghost", size: "sm" }))}
+            className={btn({ variant: "ghost", size: "sm" })}
             disabled={!src}
             onClick={() => void takeFromPhoto()}
           >

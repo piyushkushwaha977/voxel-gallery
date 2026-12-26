@@ -8,7 +8,6 @@ import { ProductForm, type ProductFormValues } from "@/components/admin/product-
 import { DeleteProduct } from "@/components/admin/delete-product";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
-import { cn } from "@/lib/utils";
 
 /** /admin/products/[slug] — edit one piece, or delete it. */
 export default function EditProductPage({ params }: PageProps<"/admin/products/[slug]">) {
@@ -79,11 +78,11 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
         }
         action={
           <div className="flex flex-wrap gap-3">
-            <Link href="/admin/products" className={cn(btn({ variant: "ghost", size: "sm" }))}>
+            <Link href="/admin/products" className={btn({ variant: "ghost", size: "sm" })}>
               All pieces
             </Link>
             {product.hidden ? null : (
-              <Link href={productHref({ id: product.slug })} className={cn(btn({ variant: "ghost", size: "sm" }))}>
+              <Link href={productHref({ id: product.slug })} className={btn({ variant: "ghost", size: "sm" })}>
                 See it in the shop
                 <Icon name="i-arrow" />
               </Link>

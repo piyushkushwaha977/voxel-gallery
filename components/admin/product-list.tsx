@@ -205,7 +205,7 @@ export function ProductList({ products }: { products: ProductListItem[] }) {
           <p className="text-ui text-ink-2">No piece matches that.</p>
           <button
             type="button"
-            className={cn(btn({ variant: "ghost", size: "sm" }))}
+            className={btn({ variant: "ghost", size: "sm" })}
             onClick={() => {
               setQuery("");
               setCat("all");

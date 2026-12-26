@@ -137,7 +137,7 @@ export function AdminTopBar() {
         <div className="ml-auto flex items-center gap-3">
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <button type="button" className={cn(btn({ variant: "ghost", size: "sm" }))}>
+              <button type="button" className={btn({ variant: "ghost", size: "sm" })}>
                 Menu
               </button>
             </DialogTrigger>

@@ -72,7 +72,7 @@ export function DeleteProduct({
               <input type="hidden" name="slug" value={slug} />
               <DialogFooter className="gap-3">
                 <DialogClose asChild>
-                  <button type="button" className={cn(btn({ variant: "ghost", size: "sm" }))}>
+                  <button type="button" className={btn({ variant: "ghost", size: "sm" })}>
                     Keep it
                   </button>
                 </DialogClose>
