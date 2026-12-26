@@ -17,7 +17,7 @@ You need Node.js 22.12 or newer, and accounts with Clerk, Neon and Cloudinary (t
 npm install
 cp .env.example .env.local     # then fill in the values; the file says where each one comes from
 npm run db:deploy              # creates the tables
-npm run db:seed                # adds the six opening pieces
+npm run db:seed                # adds the six opening pieces, photos included
 npm run dev                    # http://localhost:3000
 ```
 
@@ -53,5 +53,3 @@ Then set your own user's public metadata to `{ "role": "admin" }`, and sign out 
 | `tools/` | screenshots, link pictures and the webhook tunnel |
 
 `CLAUDE.md` explains how the parts work and why. `ROADMAP.md` lists what is left before launch.
-
-The stock photos and clips on the product pages are credited in `public/CREDITS.md`.

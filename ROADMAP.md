@@ -4,13 +4,13 @@ Built: client and admin roles, products and the hero in Neon, the wishlist, Cler
 
 ## 1. Your steps (no code)
 - Save your real WhatsApp number at `/admin/settings`, if you have not yet.
-- Replace the six sample pieces' photos, prices, likes and text with real ones, then the footer's "Design preview" note can go.
-- After that, run `npm run og` (with `npm run dev` running) so the shop's link picture shows your real pieces.
+- Add real extra photos and a video to the six opening pieces at `/admin/products`: the stock ones are gone, so each shows its main photo only. Their main photos are 896px wide; a larger one looks sharper on big screens.
+- After changing main photos, run `npm run og` (with `npm run dev` running) so the shop's link picture shows your real pieces.
 
 ## 2. Production launch
 - Hosting: nothing is deployed yet. Every env var goes on the host, with `DATABASE_URL` and `SITE_URL` (the shop's address) available at build time.
 - A live Clerk setup: a domain, your own Google sign-in credentials, the role claim in the session token, a first admin, and a live webhook with its own secret.
-- Neon's `production` branch: `npm run db:deploy`, then `npm run db:seed` once. Cloudinary keys on the host.
+- Neon's `production` branch: `npm run db:deploy`, then a copy of the products from `dev`. The seed is not enough: it only knows the six opening pieces as they started, not the ones added since or any edit made in the admin panel. Give the live shop its own copies of the photos too, or deleting one while working locally would remove it from the live shop. Cloudinary keys on the host.
 - Once it is online, give Google the address of `/sitemap.xml` in Search Console.
 
 ## 3. Admin improvements for later

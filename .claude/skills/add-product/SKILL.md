@@ -8,7 +8,7 @@ description: Add, edit, hide, reorder or remove a Voxel product, its photos or i
 Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `prisma/schema.prisma`). Pages read them through `lib/catalog-data.ts`, one cached query tagged `products` (and `hero`); client components get the list from `useCatalog()`. Nothing in the app imports product data from a file.
 
 - **The admin panel is the way to add, edit, hide, reorder or delete a product**, to give it extra photos and a video, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
-- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). The seed is create-only: it never overwrites a row that exists.
+- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). It creates what is missing, then uploads a piece's main photo to Cloudinary if the piece still points at the local file. It never overwrites an admin's edit, and seeds no extra photos, video or likes.
 
 `$ARGUMENTS` may name the product. If the physical details (height, material, layer height, print time, lead time) or the photo are missing, ask: they cannot be invented, and `heightMm`/`layerMm`/`printMins` feed the layer count and print-time copy.
 
@@ -22,7 +22,7 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 | `category` | enum `figures minis frames lamps keychains desk` (= `CategoryId`). A new one needs the enum, a migration, the `CategoryId` union and `CATS` with a label. |
 | `tags` | enum array from `anime fantasy original painted functional gift` (= `TagId`); a new tag needs the same four steps with `TAGS` |
 | `price` | whole rupees (`3499`) |
-| `baseLikes` | the published sample count; real likes are added on top |
+| `baseLikes` | the starting count, 0 for every piece; real likes are added on top. Never make likes up |
 | `blurb` / `description` / `alt` | card line / long paragraph / real alt text for the main photo |
 | `img` / `imageId` | the main photo: local basename **or** Cloudinary public id, exactly one (a CHECK) |
 | `bg` | backdrop hex, sampled from the photo's edge so the frame disappears |
@@ -30,21 +30,20 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 | `boxTop/Bottom/Left/Right` | where the piece sits in the square photo, % of the frame: the height ruler's box |
 | `heightMm`, `layerMm`, `printMins` | numbers; `layers` is derived (`round(heightMm / layerMm)`) |
 | `base`, `material`, `used`, `finish`, `lead` | display strings, e.g. `"Ø 80 mm round base"`, `"10 to 14 days"` |
-| `videoFile` + `videoPoster` / `videoId` | optional, at most one clip: a local pair in `public/video` **or** a Cloudinary public id, never both (a CHECK). An upload's cover is its first frame. |
+| `videoFile` + `videoPoster` / `videoId` | optional, at most one clip: a Cloudinary public id **or** a local pair in `public/video` (none is left), never both (a CHECK). An upload's cover is its first frame. |
 | `videoAlt` | what the clip shows; required with either |
 | `position` | shelf order ("Featured"); the admin's Move up / Move down renumber it 1, 2, 3… |
 | `hidden` | off the shop everywhere, its own page included; likes are kept. Never a hero piece. |
 
-`ProductPhoto` rows are the extra photos on the product page, in `position` order: `file` (a square pair in `public/img/gallery`) or `imageId`, each with an `alt`. At most 8. A save in the admin rewrites all of a piece's rows, so never keep a row id.
+`ProductPhoto` rows are the extra photos on the product page, in `position` order: `imageId`, or `file` (a square pair in `public/img/gallery`; none is left), each with an `alt`. At most 8. A save in the admin rewrites all of a piece's rows, so never keep a row id.
 
 ## Photos
 
 `lib/images.ts` turns a row's reference into URLs:
 
 ```
-local     public/img/<img>-560.webp, -896.webp            square: cards, sheet, page
+local     public/img/<img>-560.webp, -896.webp            square: the seed uploads the -896 one
           public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only
-          public/img/gallery/<file>-560.webp, -896.webp    extra photos
           public/img/<img>-og.jpg                          the shared-link picture (npm run og)
 Cloudinary getCldImageUrl(id, c_fill, g_auto) at the same sizes
           previewImage(): the main photo on its backdrop, 1200 x 630 JPEG, for shared links
