@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { listCategoriesAndTags } from "@/lib/admin-data";
 import { AdminTitle } from "@/components/admin/admin-title";
 import { NEW_PRODUCT, ProductForm } from "@/components/admin/product-form";
 import { btn } from "@/lib/button";
@@ -20,7 +22,13 @@ export default function NewProductPage() {
           </Link>
         }
       />
-      <ProductForm mode="create" initial={NEW_PRODUCT} />
+      <Suspense fallback={<p className="text-ui text-ink-3">Loading the form…</p>}>
+        <NewProduct />
+      </Suspense>
     </>
   );
+}
+
+async function NewProduct() {
+  return <ProductForm mode="create" initial={NEW_PRODUCT} {...await listCategoriesAndTags()} />;
 }

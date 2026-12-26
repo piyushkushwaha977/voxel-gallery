@@ -17,7 +17,7 @@ export default function AdminOverviewPage() {
       <AdminTitle
         eyebrow="Admin"
         title="The shop at a glance."
-        lede="Add and edit pieces, change the hero's photos, and choose who else can open this panel."
+        lede="Add and edit pieces, organise them, change the hero's photos, and choose who else can open this panel."
       />
       <Suspense fallback={<Tiles />}>
         <Overview />
@@ -35,6 +35,17 @@ function Tiles({ counts }: { counts?: Awaited<ReturnType<typeof getAdminOverview
           <span className="font-mono text-micro text-ink-3 uppercase">Products</span>
           <span className="flex items-end justify-between gap-3">
             <span className="font-display text-h2 tabular-nums">{n(counts?.products)}</span>
+            <Icon name="i-arrow" className="transition-transform duration-240 group-hover:translate-x-1" />
+          </span>
+        </Link>
+      </li>
+      <li>
+        <Link href="/admin/categories" className={TILE}>
+          <span className="font-mono text-micro text-ink-3 uppercase">
+            Categories · {n(counts?.tags)} {counts?.tags === 1 ? "tag" : "tags"}
+          </span>
+          <span className="flex items-end justify-between gap-3">
+            <span className="font-display text-h2 tabular-nums">{n(counts?.categories)}</span>
             <Icon name="i-arrow" className="transition-transform duration-240 group-hover:translate-x-1" />
           </span>
         </Link>

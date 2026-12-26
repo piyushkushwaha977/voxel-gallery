@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CATS, tagLabel } from "@/lib/products";
 import { exploreHref, getGallery, productHref } from "@/lib/catalog";
 import {
   getNeighbours,
@@ -79,7 +78,6 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     getRelatedProducts(product),
     getNeighbours(product),
   ]);
-  const category = CATS.find((c) => c.id === product.cat)!;
 
   return (
     <PageShell>
@@ -97,8 +95,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={exploreHref({ cat: product.cat })} className={CRUMB}>
-                {category.label}
+              <Link href={exploreHref({ cat: product.cat.id })} className={CRUMB}>
+                {product.cat.label}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -146,14 +144,14 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               <p className="font-mono text-micro text-ink-3 uppercase">More in</p>
               <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                 <li>
-                  <Link href={exploreHref({ cat: product.cat })} className={TAG_LINK}>
-                    {category.label}
+                  <Link href={exploreHref({ cat: product.cat.id })} className={TAG_LINK}>
+                    {product.cat.label}
                   </Link>
                 </li>
                 {product.tags.map((t) => (
-                  <li key={t}>
-                    <Link href={exploreHref({ tags: [t] })} className={TAG_LINK}>
-                      {tagLabel(t)}
+                  <li key={t.id}>
+                    <Link href={exploreHref({ tags: [t.id] })} className={TAG_LINK}>
+                      {t.label}
                     </Link>
                   </li>
                 ))}

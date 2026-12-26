@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
+import type { ShopLists } from "@/lib/catalog";
 import type { Product } from "@/lib/products";
 
-type Catalog = {
+type Catalog = ShopLists & {
   /** Every product, in shelf order. */
   products: Product[];
   byId: ReadonlyMap<string, Product>;
@@ -12,21 +13,23 @@ type Catalog = {
 const CatalogContext = createContext<Catalog | null>(null);
 
 /**
- * The product list for client components: the header's search, the shelf and the
- * product sheet. The root layout reads it once from the cached catalogue
- * (lib/catalog-data.ts) and hands it down here, so no client component imports
- * product data and none fetches it.
+ * The products, categories, tags and shortcuts for client components: the header's
+ * search, the shelf and the product sheet. The root layout reads them once from the
+ * cached catalogue (lib/catalog-data.ts) and hands them down here, so no client
+ * component imports that data and none fetches it.
  */
 export function CatalogProvider({
   products,
+  lists,
   children,
 }: {
   products: Product[];
+  lists: ShopLists;
   children: React.ReactNode;
 }) {
   const value = useMemo(
-    () => ({ products, byId: new Map(products.map((p) => [p.id, p])) }),
-    [products],
+    () => ({ ...lists, products, byId: new Map(products.map((p) => [p.id, p])) }),
+    [lists, products],
   );
   return <CatalogContext value={value}>{children}</CatalogContext>;
 }

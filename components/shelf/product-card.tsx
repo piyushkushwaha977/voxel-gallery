@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { sqSrc, sqSrcSet, tagLabel, type Product } from "@/lib/products";
+import { sqSrc, sqSrcSet, type Product } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
 import Link from "next/link";
 import { productHref } from "@/lib/catalog";
@@ -78,8 +78,8 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         <p className={cn("text-ui text-ink-2", full)}>{product.blurb}</p>
         <ul className={cn("m-0 flex list-none flex-wrap gap-2 p-0", full)}>
           {product.tags.map((t) => (
-            <li key={t} className="rounded-sm border border-line-2 px-2 py-1 font-mono text-micro text-ink-2 uppercase">
-              {tagLabel(t)}
+            <li key={t.id} className="rounded-sm border border-line-2 px-2 py-1 font-mono text-micro text-ink-2 uppercase">
+              {t.label}
             </li>
           ))}
         </ul>

@@ -3,12 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import {
-  CATS,
-  TAGS,
-  type CategoryId,
-  type TagId,
-} from "@/lib/products";
 import { useCatalog } from "@/components/catalog-provider";
 import { reveal, revealChild, revealGroup, revealViewport } from "@/lib/motion";
 import { useLikes } from "@/hooks/use-likes";
@@ -36,18 +30,19 @@ const SORTS: { value: SortKey; label: string }[] = [
 ];
 
 export function Shelf() {
-  const [cat, setCat] = useState<"all" | CategoryId>("all");
-  const [tags, setTags] = useState<Set<TagId>>(new Set());
+  const [cat, setCat] = useState<string>("all");
+  const [tags, setTags] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortKey>("featured");
   const { countFor } = useLikes();
-  const { products } = useCatalog();
+  const { products, categories, tags: allTags } = useCatalog();
 
   /** Tags narrow cumulatively: a piece has to carry every one that is on. */
   const list = useMemo(() => {
     const active = [...tags];
     const next = products.filter(
       (p) =>
-        (cat === "all" || p.cat === cat) && active.every((t) => p.tags.includes(t)),
+        (cat === "all" || p.cat.id === cat) &&
+        active.every((id) => p.tags.some((t) => t.id === id)),
     );
     if (sort === "likes") {
       next.sort((a, b) => countFor(b.id, b.likes) - countFor(a.id, a.likes));
@@ -66,7 +61,7 @@ export function Shelf() {
     setTags(new Set());
   };
 
-  const toggleTag = (id: TagId) => {
+  const toggleTag = (id: string) => {
     setTags((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -114,11 +109,11 @@ export function Shelf() {
               Category
             </span>
             <div className={CHIP_ROW} role="group" aria-labelledby="cat-label">
-              {CATS.map((c) => {
+              {[{ id: "all", label: "All" }, ...categories].map((c) => {
                 const n =
                   c.id === "all"
                     ? products.length
-                    : products.filter((p) => p.cat === c.id).length;
+                    : products.filter((p) => p.cat.id === c.id).length;
                 return (
                   <button
                     key={c.id}
@@ -135,24 +130,26 @@ export function Shelf() {
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">
-            <span className={ROW_LABEL} id="tag-label">
-              Narrow by
-            </span>
-            <div className={CHIP_ROW} role="group" aria-labelledby="tag-label">
-              {TAGS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={CHIP}
-                  aria-pressed={tags.has(t.id)}
-                  onClick={() => toggleTag(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+          {allTags.length > 0 && (
+            <div className="flex min-w-0 flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4">
+              <span className={ROW_LABEL} id="tag-label">
+                Narrow by
+              </span>
+              <div className={CHIP_ROW} role="group" aria-labelledby="tag-label">
+                {allTags.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={CHIP}
+                    aria-pressed={tags.has(t.id)}
+                    onClick={() => toggleTag(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-micro text-ink-3 uppercase tabular-nums" aria-live="polite">

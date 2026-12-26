@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { sqSrc, type Product } from "@/lib/products";
 import { useCatalog } from "@/components/catalog-provider";
-import { categoryCovers, exploreHref, INTENTS, productHref } from "@/lib/catalog";
+import { categoryCovers, exploreHref, productHref } from "@/lib/catalog";
 import { searchCategories, searchProducts } from "@/lib/search";
 import { formatPrice } from "@/lib/format";
 import { useWaLink } from "@/components/contact-provider";
@@ -170,10 +170,10 @@ export function SiteSearch() {
   }, []);
 
   const query = q.trim();
-  const { products: catalog } = useCatalog();
+  const { products: catalog, categories, shortcuts } = useCatalog();
   const products = useMemo(() => searchProducts(catalog, query), [catalog, query]);
-  const cats = useMemo(() => searchCategories(query), [query]);
-  const covers = useMemo(() => categoryCovers(catalog), [catalog]);
+  const cats = useMemo(() => searchCategories(query, categories), [query, categories]);
+  const covers = useMemo(() => categoryCovers(catalog, categories), [catalog, categories]);
   const shown = products.slice(0, MAX_PRODUCTS);
 
   // The flat list the arrow keys walk, in the order the sections render.
@@ -183,11 +183,11 @@ export function SiteSearch() {
         ...cats.map((c) => ({ key: `c-${c.id}`, href: exploreHref({ cat: c.id }), remember: query })),
         ...(products.length
           ? [{ key: "all", href: exploreHref({ q: query }), remember: query }]
-          : INTENTS.map((it) => ({ key: `i-${it.label}`, href: exploreHref(it.filter) }))),
+          : shortcuts.map((it) => ({ key: `i-${it.id}`, href: exploreHref(it.filter) }))),
       ]
     : [
         ...recent.map((r) => ({ key: `r-${r}`, href: exploreHref({ q: r }), remember: r })),
-        ...INTENTS.map((it) => ({ key: `i-${it.label}`, href: exploreHref(it.filter) })),
+        ...shortcuts.map((it) => ({ key: `i-${it.id}`, href: exploreHref(it.filter) })),
         ...covers.map((c) => ({ key: `c-${c.id}`, href: exploreHref({ cat: c.id }) })),
       ];
   const indexOf = (key: string) => options.findIndex((o) => o.key === key);
@@ -376,16 +376,18 @@ export function SiteSearch() {
                       Nothing matches “{query}” yet.
                     </p>
                     <p className="text-ink-2">
-                      Try a simpler word, start from one of these, or ask for it as a custom
-                      build.
+                      Try a simpler word,{shortcuts.length > 0 && " start from one of these,"} or
+                      ask for it as a custom build.
                     </p>
-                    <div role="group" aria-label="Try instead" className="flex flex-wrap gap-2">
-                      {INTENTS.map((it) => (
-                        <Link key={it.label} className={PILL} {...optProps(`i-${it.label}`)}>
-                          {it.label}
-                        </Link>
-                      ))}
-                    </div>
+                    {shortcuts.length > 0 && (
+                      <div role="group" aria-label="Try instead" className="flex flex-wrap gap-2">
+                        {shortcuts.map((it) => (
+                          <Link key={it.id} className={PILL} {...optProps(`i-${it.id}`)}>
+                            {it.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                     <a
                       className={cn(btn({ size: "sm" }), "justify-self-start")}
                       href={waLink(`${GENERAL_MSG} I'm looking for: ${query}`)}
@@ -422,18 +424,20 @@ export function SiteSearch() {
                     ))}
                   </div>
                 )}
-                <div role="group" aria-labelledby="ss-start" className="px-1">
-                  <p className={cn(HEADING, "px-2")} id="ss-start">
-                    Not sure? Start here
-                  </p>
-                  <div className="flex flex-wrap gap-2 px-2">
-                    {INTENTS.map((it) => (
-                      <Link key={it.label} className={PILL} {...optProps(`i-${it.label}`)}>
-                        {it.label}
-                      </Link>
-                    ))}
+                {shortcuts.length > 0 && (
+                  <div role="group" aria-labelledby="ss-start" className="px-1">
+                    <p className={cn(HEADING, "px-2")} id="ss-start">
+                      Not sure? Start here
+                    </p>
+                    <div className="flex flex-wrap gap-2 px-2">
+                      {shortcuts.map((it) => (
+                        <Link key={it.id} className={PILL} {...optProps(`i-${it.id}`)}>
+                          {it.label}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
                 <div role="group" aria-labelledby="ss-browse">
                   <p className={HEADING} id="ss-browse">
                     Browse by type

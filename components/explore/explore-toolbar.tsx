@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
-import { CATS, TAGS, type CategoryId, type TagId } from "@/lib/products";
 import {
   PRICE_CAPS,
   SORTS,
@@ -13,6 +12,7 @@ import {
   exploreHref,
   type ExploreFilter,
   type ProductFilter,
+  type ShopLists,
 } from "@/lib/catalog";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { Icon } from "@/components/icons";
@@ -27,13 +27,18 @@ import { cn } from "@/lib/utils";
  */
 export function ExploreToolbar({
   filter,
+  lists,
   counts,
+  total,
   shown,
   className,
   style,
 }: {
   filter: ExploreFilter;
-  counts: Record<"all" | CategoryId, number>;
+  lists: ShopLists;
+  /** Pieces per category id, and all of them. */
+  counts: Record<string, number>;
+  total: number;
   shown: number;
   className?: string;
   style?: React.CSSProperties;
@@ -51,7 +56,7 @@ export function ExploreToolbar({
       )}
     >
       <ExploreSearch filter={filter} />
-      <FilterSheet filter={filter} counts={counts} shown={shown}>
+      <FilterSheet filter={filter} lists={lists} counts={counts} total={total} shown={shown}>
         <button
           type="button"
           className={cn(
@@ -199,16 +204,21 @@ function SheetSection({ title, children }: { title: string; children: React.Reac
  */
 function FilterSheet({
   filter,
+  lists,
   counts,
+  total,
   shown,
   children,
 }: {
   filter: ExploreFilter;
-  counts: Record<"all" | CategoryId, number>;
+  lists: ShopLists;
+  /** Pieces per category id, and all of them. */
+  counts: Record<string, number>;
+  total: number;
   shown: number;
   children: React.ReactNode;
 }) {
-  const withTag = (id: TagId): TagId[] =>
+  const withTag = (id: string): string[] =>
     filter.tags.includes(id) ? filter.tags.filter((t) => t !== id) : [...filter.tags, id];
   const at = (patch: Partial<ProductFilter>) => exploreHref({ ...filter, ...patch });
 
@@ -233,26 +243,24 @@ function FilterSheet({
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
             <SheetSection title="Category">
-              {CATS.map((c) => (
-                <SheetChip
-                  key={c.id}
-                  href={at({ cat: c.id === "all" ? undefined : c.id })}
-                  on={(filter.cat ?? "all") === c.id}
-                >
+              {[{ id: undefined, label: "All" }, ...lists.categories].map((c) => (
+                <SheetChip key={c.id ?? "all"} href={at({ cat: c.id })} on={filter.cat === c.id}>
                   {c.label}
                   <span className="font-mono text-micro text-ink-3 tabular-nums group-data-on:text-inherit group-data-on:opacity-70">
-                    {counts[c.id]}
+                    {c.id ? counts[c.id] : total}
                   </span>
                 </SheetChip>
               ))}
             </SheetSection>
-            <SheetSection title="Style">
-              {TAGS.map((t) => (
-                <SheetChip key={t.id} href={at({ tags: withTag(t.id) })} on={filter.tags.includes(t.id)}>
-                  {t.label}
-                </SheetChip>
-              ))}
-            </SheetSection>
+            {lists.tags.length > 0 && (
+              <SheetSection title="Style">
+                {lists.tags.map((t) => (
+                  <SheetChip key={t.id} href={at({ tags: withTag(t.id) })} on={filter.tags.includes(t.id)}>
+                    {t.label}
+                  </SheetChip>
+                ))}
+              </SheetSection>
+            )}
             <SheetSection title="Budget">
               <SheetChip href={at({ max: undefined })} on={!filter.max}>
                 Any price

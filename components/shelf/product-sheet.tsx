@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import { sqSrc, sqSrcSet, tagLabel } from "@/lib/products";
+import { sqSrc, sqSrcSet } from "@/lib/products";
 import { useCatalog } from "@/components/catalog-provider";
 import { formatPrice } from "@/lib/format";
 import { productHref } from "@/lib/catalog";
@@ -92,10 +92,10 @@ export function ProductSheet() {
               <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                 {product.tags.map((t) => (
                   <li
-                    key={t}
+                    key={t.id}
                     className="rounded-sm border border-line-2 px-2 py-1 font-mono text-micro text-ink-2 uppercase"
                   >
-                    {tagLabel(t)}
+                    {t.label}
                   </li>
                 ))}
               </ul>

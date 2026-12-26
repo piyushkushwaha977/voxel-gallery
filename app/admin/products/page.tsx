@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { listAdminProducts } from "@/lib/admin-data";
+import { listAdminProducts, listCategoriesAndTags } from "@/lib/admin-data";
 import { AdminTitle } from "@/components/admin/admin-title";
 import { ProductList } from "@/components/admin/product-list";
 import { Icon } from "@/components/icons";
@@ -29,7 +29,11 @@ export default function AdminProductsPage({ searchParams }: PageProps<"/admin/pr
 }
 
 async function Products({ searchParams }: { searchParams: PageProps<"/admin/products">["searchParams"] }) {
-  const [rows, params] = await Promise.all([listAdminProducts(), searchParams]);
+  const [rows, { categories }, params] = await Promise.all([
+    listAdminProducts(),
+    listCategoriesAndTags(),
+    searchParams,
+  ]);
   const created = rows.find((p) => p.slug === params.created);
   const deleted = typeof params.deleted === "string" ? params.deleted : null;
 
@@ -43,6 +47,7 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
         </p>
       ) : null}
       <ProductList
+        categories={categories}
         products={rows.map(({ heroSlide, baseLikes, _count, ...p }) => ({
           ...p,
           heroPosition: heroSlide?.position ?? null,

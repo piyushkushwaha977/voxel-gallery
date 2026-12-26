@@ -2,8 +2,10 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { createProduct, updateProduct } from "@/app/admin/actions";
-import { fieldError, IDLE, type FormState } from "@/lib/admin-form";
-import { CATS, TAGS, type Box, type CategoryId, type TagId } from "@/lib/products";
+import { fieldError, IDLE } from "@/lib/admin-form";
+import type { Box } from "@/lib/products";
+import { slugify } from "@/lib/slug";
+import { bind, Field } from "./field";
 import { MediaField, type PhotoValue, type VideoValue } from "./media-field";
 import { PhotoField } from "./photo-field";
 import { FormStatus } from "./form-status";
@@ -24,10 +26,12 @@ import { cn } from "@/lib/utils";
 export type ProductFormValues = {
   slug: string;
   title: string;
-  category: CategoryId;
+  /** A category's id; "" on a new piece, which starts in the first one. */
+  category: string;
   kind: string;
   price: number | "";
-  tags: TagId[];
+  /** Tag ids. */
+  tags: string[];
   blurb: string;
   description: string;
   alt: string;
@@ -53,7 +57,7 @@ export type ProductFormValues = {
 export const NEW_PRODUCT: ProductFormValues = {
   slug: "",
   title: "",
-  category: "figures",
+  category: "",
   kind: "",
   price: "",
   tags: [],
@@ -78,63 +82,6 @@ export const NEW_PRODUCT: ProductFormValues = {
   hidden: false,
 };
 
-/** "Fire-Breath Dragon Lamp" → "fire-breath-dragon-lamp". */
-function slugify(title: string): string {
-  return title
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
-const CATEGORY_OPTIONS = CATS.filter((c) => c.id !== "all") as { id: CategoryId; label: string }[];
-
-function Field({
-  name,
-  label,
-  state,
-  hint,
-  className,
-  children,
-}: {
-  name: string;
-  label: string;
-  state: FormState;
-  hint?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const error = fieldError(state, name);
-  return (
-    <div className={cn("grid content-start gap-2", className)}>
-      <label htmlFor={`f-${name}`} className={LABEL}>
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p className={ERROR} id={`f-${name}-error`}>
-          {error}
-        </p>
-      ) : hint ? (
-        <p className={HINT}>{hint}</p>
-      ) : null}
-    </div>
-  );
-}
-
-/** The props an input needs to tie it to its Field: id, name and the error state. */
-function bind(name: string, state: FormState) {
-  const error = fieldError(state, name);
-  return {
-    id: `f-${name}`,
-    name,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `f-${name}-error` : undefined,
-  } as const;
-}
-
 /**
  * Creates a piece, or edits one. Every column the shop shows is here; the slug is
  * made from the title for a new piece (editable until it is saved) and fixed after.
@@ -146,10 +93,14 @@ function bind(name: string, state: FormState) {
 export function ProductForm({
   mode,
   initial,
+  categories,
+  tags,
   heroPosition = null,
 }: {
   mode: "create" | "edit";
   initial: ProductFormValues;
+  categories: { id: string; name: string }[];
+  tags: { id: string; name: string }[];
   /** Its place on the hero, if it has one: such a piece cannot be hidden. */
   heroPosition?: number | null;
 }) {
@@ -238,10 +189,10 @@ export function ProductForm({
           <div className="grid gap-5 sm:grid-cols-2">
             <Field name="category" label="Category" state={state}>
               <span className={SELECT_WRAP}>
-                <select {...bind("category", state)} defaultValue={initial.category} className={cn(INPUT, "cursor-pointer pr-10")}>
-                  {CATEGORY_OPTIONS.map((c) => (
+                <select {...bind("category", state)} defaultValue={initial.category || categories[0]?.id} className={cn(INPUT, "cursor-pointer pr-10")}>
+                  {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.label}
+                      {c.name}
                     </option>
                   ))}
                 </select>
@@ -262,26 +213,29 @@ export function ProductForm({
               className={cn(INPUT, "max-w-48 tabular-nums")}
             />
           </Field>
-          <fieldset className="grid gap-2">
-            <legend className={cn(LABEL, "mb-2")}>Tags</legend>
-            <div className="flex flex-wrap gap-2">
-              {TAGS.map((t) => (
-                <span key={t.id} className="contents">
-                  <input
-                    type="checkbox"
-                    name="tags"
-                    value={t.id}
-                    id={`tag-${t.id}`}
-                    defaultChecked={initial.tags.includes(t.id)}
-                    className={CHIP_INPUT}
-                  />
-                  <label htmlFor={`tag-${t.id}`} className={CHIP_LABEL}>
-                    {t.label}
-                  </label>
-                </span>
-              ))}
-            </div>
-          </fieldset>
+          {tags.length > 0 && (
+            <fieldset className="grid gap-2">
+              <legend className={cn(LABEL, "mb-2")}>Tags</legend>
+              <div className="flex flex-wrap gap-2">
+                {tags.map((t) => (
+                  <span key={t.id} className="contents">
+                    <input
+                      type="checkbox"
+                      name="tags"
+                      value={t.id}
+                      id={`tag-${t.id}`}
+                      defaultChecked={initial.tags.includes(t.id)}
+                      className={CHIP_INPUT}
+                    />
+                    <label htmlFor={`tag-${t.id}`} className={CHIP_LABEL}>
+                      {t.name}
+                    </label>
+                  </span>
+                ))}
+              </div>
+              {fieldError(state, "tags") ? <p className={ERROR}>{fieldError(state, "tags")}</p> : null}
+            </fieldset>
+          )}
           <Field name="blurb" label="Card line" state={state} hint="One short line under the title.">
             <input type="text" {...bind("blurb", state)} defaultValue={initial.blurb} maxLength={160} className={INPUT} />
           </Field>

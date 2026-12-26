@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -8,8 +9,12 @@ import { db } from "@/lib/db";
  * as it is, not the shop's cached catalogue. Each read asks for an admin first; the
  * proxy has already turned everyone else away, so this is the second check, and it
  * reads the session token only.
+ *
+ * connection() keeps these reads to real visits: Next also renders a page ahead of time
+ * for a link on screen, and a database connection opened there is logged as an error.
  */
 async function adminOnly() {
+  await connection();
   try {
     return await requireAdmin();
   } catch {
@@ -19,14 +24,16 @@ async function adminOnly() {
 
 export async function getAdminOverview() {
   await adminOnly();
-  const [products, slides, users, admins, likes] = await Promise.all([
+  const [products, categories, tags, slides, users, admins, likes] = await Promise.all([
     db.product.count(),
+    db.category.count(),
+    db.tag.count(),
     db.heroSlide.count(),
     db.user.count(),
     db.user.count({ where: { role: "admin" } }),
     db.like.count(),
   ]);
-  return { products, slides, users, admins, likes };
+  return { products, categories, tags, slides, users, admins, likes };
 }
 
 export async function listAdminProducts() {
@@ -37,7 +44,7 @@ export async function listAdminProducts() {
       slug: true,
       no: true,
       title: true,
-      category: true,
+      category: { select: { id: true, name: true } },
       price: true,
       img: true,
       imageId: true,
@@ -55,10 +62,60 @@ export async function getAdminProduct(slug: string) {
   return db.product.findUnique({
     where: { slug },
     include: {
+      tags: { select: { id: true } },
       heroSlide: { select: { position: true } },
       photos: { orderBy: { position: "asc" }, select: { file: true, imageId: true, alt: true } },
     },
   });
+}
+
+/** The categories and tags the product form offers, in their order. */
+export async function listCategoriesAndTags() {
+  await adminOnly();
+  const [categories, tags] = await Promise.all([
+    db.category.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true } }),
+    db.tag.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true } }),
+  ]);
+  return { categories, tags };
+}
+
+/**
+ * Everything /admin/categories shows: the three lists with how many pieces use each
+ * entry, hidden ones included, and whether customers see it (a visible piece answers to
+ * it, the rule listsInUse applies in the shop).
+ */
+export async function getAdminLists() {
+  await adminOnly();
+  const [categories, tags, shortcuts, products] = await Promise.all([
+    db.category.findMany({ orderBy: { position: "asc" } }),
+    db.tag.findMany({ orderBy: { position: "asc" } }),
+    db.shortcut.findMany({ orderBy: { position: "asc" } }),
+    db.product.findMany({
+      select: { hidden: true, price: true, categoryId: true, tags: { select: { id: true } } },
+    }),
+  ]);
+  type Row = (typeof products)[number];
+  const inCategory = (id: string) => (p: Row) => p.categoryId === id;
+  const withTag = (id: string) => (p: Row) => p.tags.some((t) => t.id === id);
+  const use = (match: (p: Row) => boolean) => {
+    const pieces = products.filter(match);
+    return { pieces: pieces.length, shown: pieces.some((p) => !p.hidden) };
+  };
+  return {
+    categories: categories.map((c) => ({ ...c, ...use(inCategory(c.id)) })),
+    tags: tags.map((t) => ({ ...t, ...use(withTag(t.id)) })),
+    shortcuts: shortcuts.map((s) => {
+      const { categoryId, tagId, maxPrice } = s;
+      const { shown } = use(
+        categoryId
+          ? inCategory(categoryId)
+          : tagId
+            ? withTag(tagId)
+            : (p) => maxPrice === null || p.price < maxPrice,
+      );
+      return { ...s, shown };
+    }),
+  };
 }
 
 export async function listAdminHeroSlides() {

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import type { CategoryId, TagId } from "@/lib/products";
+import { PRICE_CAPS } from "@/lib/catalog";
 import { ROLES } from "@/lib/roles";
+import { normalize } from "@/lib/search";
 
 /**
  * Every input that crosses into the server is parsed here before it is used: Server
@@ -44,24 +45,6 @@ export const MAX_GALLERY_PHOTOS = 8;
 
 /** The shortest description an extra photo or a clip may have. */
 export const MIN_MEDIA_ALT = 5;
-
-const CATEGORY_IDS = [
-  "figures",
-  "minis",
-  "frames",
-  "lamps",
-  "keychains",
-  "desk",
-] as const satisfies readonly CategoryId[];
-
-const TAG_IDS = [
-  "anime",
-  "fantasy",
-  "original",
-  "painted",
-  "functional",
-  "gift",
-] as const satisfies readonly TagId[];
 
 const text = (min: number, max: number) =>
   z
@@ -181,10 +164,11 @@ const videoField = jsonField(
 const productFields = {
   slug: SlugSchema,
   title: text(2, 80),
-  category: z.enum(CATEGORY_IDS, { error: "Pick a category" }),
+  // ids: that they exist is for the action to check, since only the database knows
+  category: z.string({ error: "Pick a category" }).pipe(SlugSchema),
   kind: text(2, 40),
   price: z.coerce.number({ error: "Whole rupees" }).int("Whole rupees").min(1, "At least ₹1").max(1_000_000),
-  tags: z.array(z.enum(TAG_IDS)).max(TAG_IDS.length),
+  tags: z.array(SlugSchema).max(50).transform((ids) => [...new Set(ids)]),
   blurb: text(10, 160),
   description: text(20, 1500),
   alt: text(10, 200),
@@ -229,6 +213,79 @@ export const HeroPhotoSchema = z
     ...boxFields,
   })
   .superRefine(boxInOrder);
+
+/* ---------- categories, tags and shortcuts ---------- */
+
+/** Search words on one category or tag. */
+export const MAX_SEARCH_WORDS = 20;
+
+/** A name as it is stored: no stray spaces. */
+const nameField = (max: number) => text(2, max).transform((v) => v.replace(/\s+/g, " "));
+
+/**
+ * Search words, typed with commas or spaces between them. Search compares plain
+ * lowercase words, so they are stored that way: "Night-light, GLOW" is night, light
+ * and glow.
+ */
+const searchWords = z
+  .string()
+  .max(600, "Too long")
+  .superRefine((v, ctx) => {
+    const lost = v.split(/[\s,]+/).find((w) => w && !normalize(w));
+    if (lost) {
+      ctx.addIssue({ code: "custom", message: `Search can't read “${lost}”: use English letters and numbers` });
+    }
+  })
+  .transform((v) => [...new Set(normalize(v).split(" ").filter(Boolean))])
+  .pipe(
+    z
+      .array(z.string().min(2, "Each word needs at least 2 letters").max(30, "Each word can have at most 30 letters"))
+      .max(MAX_SEARCH_WORDS, `At most ${MAX_SEARCH_WORDS} words`),
+  );
+
+/** A category or a tag. No id makes a new one; the id itself never changes. */
+export const SaveTermSchema = z.object({
+  list: z.enum(["category", "tag"]),
+  id: keepIfEmpty(SlugSchema),
+  name: nameField(40),
+  words: searchWords,
+});
+
+const shortcutId = z.string().trim().min(1).max(40);
+
+/**
+ * What a shortcut opens, as the form's one select sends it: "cat:lamps", "max:1000". With
+ * nothing picked the browser sends no value at all.
+ */
+const opens = z.string({ error: "Pick what it opens" }).transform((v, ctx) => {
+  const [kind, value = ""] = v.split(":", 2);
+  const none = { categoryId: null, tagId: null, maxPrice: null, mostLiked: false };
+  if (kind === "cat" && SlugSchema.safeParse(value).success) return { ...none, categoryId: value };
+  if (kind === "tag" && SlugSchema.safeParse(value).success) return { ...none, tagId: value };
+  const cap = PRICE_CAPS.find((c) => String(c) === value);
+  if (kind === "max" && cap) return { ...none, maxPrice: cap };
+  if (kind === "liked") return { ...none, mostLiked: true };
+  ctx.addIssue({ code: "custom", message: "Pick what it opens" });
+  return z.NEVER;
+});
+
+export const SaveShortcutSchema = z.object({
+  id: keepIfEmpty(shortcutId),
+  label: nameField(30),
+  opens,
+});
+
+/** Deleting a category that has pieces names the one they move to. */
+export const DeleteCategorySchema = z.object({ id: SlugSchema, moveTo: keepIfEmpty(SlugSchema) });
+export const DeleteTagSchema = z.object({ id: SlugSchema });
+export const DeleteShortcutSchema = z.object({ id: shortcutId });
+
+/** One place up or down in one of the three lists. */
+export const MoveInListSchema = z.object({
+  list: z.enum(["category", "tag", "shortcut"]),
+  id: z.string().trim().min(1).max(80),
+  direction: z.enum(["up", "down"]),
+});
 
 export const SetRoleSchema = z.object({
   clerkId: z.string().regex(/^user_[A-Za-z0-9]+$/, "Not a Clerk user id"),

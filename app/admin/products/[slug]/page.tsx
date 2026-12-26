@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getAdminProduct } from "@/lib/admin-data";
+import { getAdminProduct, listCategoriesAndTags } from "@/lib/admin-data";
 import { productHref } from "@/lib/catalog";
 import { AdminTitle } from "@/components/admin/admin-title";
 import { ProductForm, type ProductFormValues } from "@/components/admin/product-form";
@@ -20,16 +20,16 @@ export default function EditProductPage({ params }: PageProps<"/admin/products/[
 
 async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">["params"] }) {
   const { slug } = await params;
-  const product = await getAdminProduct(slug);
+  const [product, lists] = await Promise.all([getAdminProduct(slug), listCategoriesAndTags()]);
   if (!product) notFound();
 
   const initial: ProductFormValues = {
     slug: product.slug,
     title: product.title,
-    category: product.category,
+    category: product.categoryId,
     kind: product.kind,
     price: product.price,
-    tags: product.tags,
+    tags: product.tags.map((t) => t.id),
     blurb: product.blurb,
     description: product.description,
     alt: product.alt,
@@ -91,7 +91,12 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
         }
       />
       {/* not keyed by the row: a save keeps the form, and its "Saved" line, mounted */}
-      <ProductForm mode="edit" initial={initial} heroPosition={product.heroSlide?.position ?? null} />
+      <ProductForm
+        mode="edit"
+        initial={initial}
+        {...lists}
+        heroPosition={product.heroSlide?.position ?? null}
+      />
       <DeleteProduct
         slug={product.slug}
         title={product.title}

@@ -1,9 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
-import { CATS, TAGS, sqSrc, tagLabel, type TagId } from "@/lib/products";
+import { sqSrc } from "@/lib/products";
 import {
-  INTENTS,
   PRICE_CAPS,
   SORTS,
   activeCount,
@@ -13,7 +12,7 @@ import {
   parseFilter,
   type ProductFilter,
 } from "@/lib/catalog";
-import { getCategoryCounts, getProducts } from "@/lib/catalog-data";
+import { getCategoryCounts, getProducts, getShopLists } from "@/lib/catalog-data";
 import { getWhatsappNumber } from "@/lib/settings-data";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
@@ -89,23 +88,25 @@ export async function ExploreResults({
 }: {
   searchParams: PageProps<"/explore">["searchParams"];
 }) {
-  const filter = parseFilter(await searchParams);
+  const lists = await getShopLists();
+  const filter = parseFilter(await searchParams, lists);
   const [list, counts, all, whatsapp] = await Promise.all([
     getProducts(filter),
     getCategoryCounts(),
     getProducts(),
     getWhatsappNumber(),
   ]);
-  const covers = categoryCovers(all);
+  const covers = categoryCovers(all, lists.categories);
 
   const narrowed = activeCount(filter) > 0 || Boolean(filter.q);
 
   /** The current tag set with one tag switched on or off. */
-  const withTag = (id: TagId): TagId[] =>
+  const withTag = (id: string): string[] =>
     filter.tags.includes(id) ? filter.tags.filter((t) => t !== id) : [...filter.tags, id];
   const at = (patch: Partial<ProductFilter>) => exploreHref({ ...filter, ...patch });
   const clearHref = exploreHref({ sort: filter.sort });
-  const catLabel = CATS.find((c) => c.id === filter.cat)?.label;
+  const catLabel = lists.categories.find((c) => c.id === filter.cat)?.label;
+  const tagsOn = filter.tags.flatMap((id) => lists.tags.find((t) => t.id === id) ?? []);
 
   const pills = (
     <div className="flex flex-wrap items-center gap-2">
@@ -125,9 +126,9 @@ export async function ExploreResults({
           {catLabel}
         </Pill>
       )}
-      {filter.tags.map((t) => (
-        <Pill key={t} href={at({ tags: withTag(t) })} label={`Remove ${tagLabel(t)}`}>
-          {tagLabel(t)}
+      {tagsOn.map((t) => (
+        <Pill key={t.id} href={at({ tags: withTag(t.id) })} label={`Remove ${t.label}`}>
+          {t.label}
         </Pill>
       ))}
       {filter.max && (
@@ -151,7 +152,9 @@ export async function ExploreResults({
     <>
       <ExploreToolbar
         filter={filter}
+        lists={lists}
         counts={counts}
+        total={all.length}
         shown={list.length}
         className={`mb-4 ${ENTER}`}
         style={enterStep(3)}
@@ -198,12 +201,12 @@ export async function ExploreResults({
         </nav>
 
         {/* Phones: plain-language starting points, for when the categories mean little. */}
-        {!narrowed && (
+        {!narrowed && lists.shortcuts.length > 0 && (
           <nav aria-label="Start here" className="grid gap-2 md:hidden">
             <p className="font-mono text-micro text-ink-3 uppercase">Not sure? Start here</p>
             <ul className={cn(STRIP, "m-0 list-none p-0")}>
-              {INTENTS.map((it) => (
-                <li key={it.label} className="shrink-0">
+              {lists.shortcuts.map((it) => (
+                <li key={it.id} className="shrink-0">
                   <Link href={exploreHref(it.filter)} scroll={false} className={CHIP}>
                     {it.label}
                   </Link>
@@ -220,33 +223,31 @@ export async function ExploreResults({
               Category
             </span>
             <nav className={CHIP_ROW} aria-labelledby="explore-cat-label">
-              {CATS.map((c) => (
-                <Chip
-                  key={c.id}
-                  href={at({ cat: c.id === "all" ? undefined : c.id })}
-                  on={(filter.cat ?? "all") === c.id}
-                >
+              {[{ id: undefined, label: "All" }, ...lists.categories].map((c) => (
+                <Chip key={c.id ?? "all"} href={at({ cat: c.id })} on={filter.cat === c.id}>
                   {c.label}
                   <span className="font-mono text-micro tracking-mini text-ink-3 tabular-nums group-data-on:text-inherit group-data-on:opacity-70">
-                    {counts[c.id]}
+                    {c.id ? counts[c.id] : all.length}
                   </span>
                 </Chip>
               ))}
             </nav>
           </div>
 
-          <div className="flex min-w-0 flex-row items-center gap-4">
-            <span className={ROW_LABEL} id="explore-tag-label">
-              Narrow by
-            </span>
-            <nav className={CHIP_ROW} aria-labelledby="explore-tag-label">
-              {TAGS.map((t) => (
-                <Chip key={t.id} href={at({ tags: withTag(t.id) })} on={filter.tags.includes(t.id)}>
-                  {t.label}
-                </Chip>
-              ))}
-            </nav>
-          </div>
+          {lists.tags.length > 0 && (
+            <div className="flex min-w-0 flex-row items-center gap-4">
+              <span className={ROW_LABEL} id="explore-tag-label">
+                Narrow by
+              </span>
+              <nav className={CHIP_ROW} aria-labelledby="explore-tag-label">
+                {lists.tags.map((t) => (
+                  <Chip key={t.id} href={at({ tags: withTag(t.id) })} on={filter.tags.includes(t.id)}>
+                    {t.label}
+                  </Chip>
+                ))}
+              </nav>
+            </div>
+          )}
 
           <div className="flex min-w-0 flex-row items-center gap-4">
             <span className={ROW_LABEL} id="explore-budget-label">
@@ -291,18 +292,21 @@ export async function ExploreResults({
                 : "Nothing here matches all of those."}
             </p>
             <p className="max-w-measure text-ink-2">
-              Try a simpler word or fewer filters, start from one of these, or ask me to
-              print it as a custom build.
+              Try a simpler word or fewer filters,
+              {lists.shortcuts.length > 0 && " start from one of these,"} or ask me to print
+              it as a custom build.
             </p>
-            <ul className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">
-              {INTENTS.map((it) => (
-                <li key={it.label}>
-                  <Link href={exploreHref(it.filter)} scroll={false} className={CHIP}>
-                    {it.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {lists.shortcuts.length > 0 && (
+              <ul className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">
+                {lists.shortcuts.map((it) => (
+                  <li key={it.id}>
+                    <Link href={exploreHref(it.filter)} scroll={false} className={CHIP}>
+                      {it.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-wrap justify-center gap-3">
               <Link href={clearHref} scroll={false} className={btn({ variant: "ghost", size: "sm" })}>
                 Clear filters

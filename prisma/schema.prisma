@@ -36,24 +36,50 @@ model User {
   likes Like[]
 }
 
-/// The shelf's categories: the same strings as CategoryId in lib/products.ts.
-enum Category {
-  figures
-  minis
-  frames
-  lamps
-  keychains
-  desk
+/// The shelf's categories, edited at /admin/categories. Every piece is in exactly one,
+/// so a category that still has pieces cannot be deleted (Restrict): the admin's delete
+/// moves them to another one first, in the same transaction.
+model Category {
+  /// The address, /explore?cat=<id>: made from the first name and never changed, so
+  /// links keep working when the name does.
+  id       String   @id
+  /// What customers read, e.g. "Action figures".
+  name     String   @unique
+  /// Everyday words that find it in search ("light" for Lamps): single lowercase words.
+  words    String[]
+  /// The order of the filter chips. Starts at 1.
+  position Int
+
+  products  Product[]
+  shortcuts Shortcut[]
 }
 
-/// The shelf's tags: the same strings as TagId in lib/products.ts.
-enum Tag {
-  anime
-  fantasy
-  original
-  painted
-  functional
-  gift
+/// The shelf's tags: the same columns as Category, but a piece has any number of them.
+model Tag {
+  /// The address, /explore?tag=<id>.
+  id       String   @id
+  name     String   @unique
+  words    String[]
+  position Int
+
+  products  Product[]
+  shortcuts Shortcut[]
+}
+
+/// The "Not sure? Start here" chips in search and on Explore. Each opens exactly one
+/// thing (a CHECK): a category, a tag, a budget, or the most liked pieces. It goes with
+/// the category or tag it opens.
+model Shortcut {
+  id         String    @id @default(cuid())
+  label      String    @unique
+  position   Int
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tagId      String?
+  tag        Tag?      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  /// One of PRICE_CAPS in lib/catalog.ts.
+  maxPrice   Int?
+  mostLiked  Boolean   @default(false)
 }
 
 /// A piece on the shelf: what the shelf, explore, search, the product sheet and page,
@@ -65,7 +91,8 @@ model Product {
   /// Catalogue number, shown as "No. 004".
   no          String   @unique
   title       String
-  category    Category
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   /// Human-readable kind, e.g. "Action figure".
   kind        String
   /// Whole rupees.
@@ -122,6 +149,7 @@ model Product {
   likes     Like[]
 
   @@index([position])
+  @@index([categoryId])
 }
 
 /// Extra photos for the product page, shown after the main one.

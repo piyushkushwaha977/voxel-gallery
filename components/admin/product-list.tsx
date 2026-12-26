@@ -2,15 +2,15 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { moveProduct } from "@/app/admin/actions";
 import { IDLE } from "@/lib/admin-form";
 import { squareImage } from "@/lib/images";
-import { CATS, type CategoryId } from "@/lib/products";
 import { normalize } from "@/lib/search";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { FormStatus } from "./form-status";
+import { MoveButtons, useMoveFocus, type Direction } from "./move-buttons";
 import { INPUT, LABEL, SELECT_WRAP } from "./styles";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
@@ -20,7 +20,7 @@ export type ProductListItem = {
   slug: string;
   no: string;
   title: string;
-  category: CategoryId;
+  category: { id: string; name: string };
   price: number;
   img: string | null;
   imageId: string | null;
@@ -30,16 +30,10 @@ export type ProductListItem = {
   likes: number;
 };
 
-type Direction = "up" | "down";
-
 const ROW =
   "group grid min-w-0 flex-1 grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface p-3 text-ink no-underline transition-[border-color,box-shadow] hover:border-ink hover:shadow-e1 sm:grid-cols-[64px_minmax(0,1fr)_auto]";
 
 const BADGE = "rounded-sm border border-line-2 px-2 py-1 font-mono text-micro text-ink-2 uppercase";
-
-const MOVE = cn(btn({ variant: "ghost", size: "sm" }), "size-11 px-0 disabled:opacity-40");
-
-const categoryLabel = (id: CategoryId) => CATS.find((c) => c.id === id)?.label ?? id;
 
 /** Every word typed has to be in the title or the number; "7" finds No. 007. */
 function matches(p: ProductListItem, query: string): boolean {
@@ -54,41 +48,35 @@ function matches(p: ProductListItem, query: string): boolean {
  * buttons that move a piece along the shelf. Moving is off while the list is narrowed:
  * "up" means past the piece above it on the shelf, which may not be on screen.
  */
-export function ProductList({ products }: { products: ProductListItem[] }) {
+export function ProductList({
+  products,
+  categories,
+}: {
+  products: ProductListItem[];
+  categories: { id: string; name: string }[];
+}) {
   const [query, setQuery] = useState("");
-  const [cat, setCat] = useState<CategoryId | "all">("all");
+  const [cat, setCat] = useState("all");
   const [status, setStatus] = useState(IDLE);
   const [pending, startTransition] = useTransition();
-  const listRef = useRef<HTMLUListElement>(null);
-  const moved = useRef<{ slug: string; direction: Direction } | null>(null);
+  const { listRef, follow } = useMoveFocus(products);
 
   const narrowed = normalize(query) !== "" || cat !== "all";
   const shown = narrowed
-    ? products.filter((p) => (cat === "all" || p.category === cat) && matches(p, query))
+    ? products.filter((p) => (cat === "all" || p.category.id === cat) && matches(p, query))
     : products;
 
   const move = (slug: string, direction: Direction) => {
     if (pending) return;
-    moved.current = { slug, direction };
+    follow(slug, direction);
     startTransition(async () => {
       const result = await moveProduct({ slug, direction }).catch(
         () => ({ status: "error", message: "Could not move it. Try again." }) as const,
       );
-      setStatus(result);
+      // in the same moment as the new order, see form-dialog.tsx
+      startTransition(() => setStatus(result));
     });
   };
-
-  // The list re-orders under the button that was pressed, which can drop the focus. Put
-  // it back on that piece, on the other button if this one has reached the end.
-  useEffect(() => {
-    const last = moved.current;
-    if (!last) return;
-    moved.current = null;
-    const row = listRef.current?.querySelector(`[data-slug="${last.slug}"]`);
-    const button = (d: Direction) => row?.querySelector<HTMLButtonElement>(`[data-move="${d}"]`);
-    const wanted = button(last.direction);
-    (wanted?.disabled ? button(last.direction === "up" ? "down" : "up") : wanted)?.focus();
-  }, [products]);
 
   return (
     <div className="grid gap-5">
@@ -114,12 +102,13 @@ export function ProductList({ products }: { products: ProductListItem[] }) {
             <select
               id="find-category"
               value={cat}
-              onChange={(e) => setCat(e.currentTarget.value as CategoryId | "all")}
+              onChange={(e) => setCat(e.currentTarget.value)}
               className={cn(INPUT, "cursor-pointer pr-10")}
             >
-              {CATS.map((c) => (
+              <option value="all">All</option>
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label}
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -139,7 +128,7 @@ export function ProductList({ products }: { products: ProductListItem[] }) {
       {shown.length ? (
         <ul ref={listRef} className="m-0 grid list-none gap-3 p-0" aria-busy={pending}>
           {shown.map((p, i) => (
-            <li key={p.slug} data-slug={p.slug} className="flex items-stretch gap-2">
+            <li key={p.slug} data-row={p.slug} className="flex items-stretch gap-2">
               <Link href={`/admin/products/${p.slug}`} className={ROW}>
                 <span
                   className="row-span-2 block size-16 overflow-hidden rounded-md bg-(--vbg) sm:row-span-1"
@@ -162,7 +151,7 @@ export function ProductList({ products }: { products: ProductListItem[] }) {
                     {p.hidden ? <span className={BADGE}>Hidden</span> : null}
                   </span>
                   <span className="font-mono text-micro text-ink-3 uppercase">
-                    No. {p.no} · {categoryLabel(p.category)} · {formatNumber(p.likes)} {p.likes === 1 ? "like" : "likes"}
+                    No. {p.no} · {p.category.name} · {formatNumber(p.likes)} {p.likes === 1 ? "like" : "likes"}
                   </span>
                 </span>
                 <span className="col-start-2 flex items-center gap-4 sm:col-start-auto">
@@ -174,28 +163,12 @@ export function ProductList({ products }: { products: ProductListItem[] }) {
                 </span>
               </Link>
               <span className="flex flex-col justify-center gap-2 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  data-move="up"
-                  aria-label={`Move ${p.title} up`}
-                  title="Move up"
-                  disabled={narrowed || i === 0}
-                  onClick={() => move(p.slug, "up")}
-                  className={MOVE}
-                >
-                  <Icon name="i-arrow" className="-rotate-90" />
-                </button>
-                <button
-                  type="button"
-                  data-move="down"
-                  aria-label={`Move ${p.title} down`}
-                  title="Move down"
-                  disabled={narrowed || i === shown.length - 1}
-                  onClick={() => move(p.slug, "down")}
-                  className={MOVE}
-                >
-                  <Icon name="i-arrow" className="rotate-90" />
-                </button>
+                <MoveButtons
+                  name={p.title}
+                  canUp={!narrowed && i > 0}
+                  canDown={!narrowed && i < shown.length - 1}
+                  onMove={(d) => move(p.slug, d)}
+                />
               </span>
             </li>
           ))}

@@ -1,6 +1,6 @@
 ---
 name: add-product
-description: Add, edit, hide, reorder or remove a Voxel product, its photos or its video — where products live (Neon, via Prisma), the Product and HeroSlide tables, the No. numbering, the category and tag enums, the photo rules (local public/img set or a Cloudinary upload), the fixed six hero slides, and the seed. Use when adding, removing, hiding or editing a shelf product, its photos or video, the shelf order, or a hero slide's photo.
+description: Add, edit, hide, reorder or remove a Voxel product, its photos or its video — where products live (Neon, via Prisma), the Product and HeroSlide tables, the No. numbering, the category and tag tables, the photo rules (local public/img set or a Cloudinary upload), the fixed six hero slides, and the seed. Use when adding, removing, hiding or editing a shelf product, its photos or video, the shelf order, or a hero slide's photo.
 ---
 
 # Products
@@ -8,7 +8,7 @@ description: Add, edit, hide, reorder or remove a Voxel product, its photos or i
 Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `prisma/schema.prisma`). Pages read them through `lib/catalog-data.ts`, one cached query tagged `products` (and `hero`); client components get the list from `useCatalog()`. Nothing in the app imports product data from a file.
 
 - **The admin panel is the way to add, edit, hide, reorder or delete a product**, to give it extra photos and a video, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
-- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). It creates only what is missing, uploading a new piece's main photo from `prisma/photos` to Cloudinary first. It never overwrites an admin's edit, and seeds no extra photos, video or likes.
+- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). It creates only what is missing, uploading a new piece's main photo from `prisma/photos` to Cloudinary first. It never overwrites an admin's edit, and seeds no extra photos, video or likes. The opening categories and tags come with the migrations; if an admin has deleted one a missing piece needs, the seed stops and names it.
 
 `$ARGUMENTS` may name the product. If the physical details (height, material, layer height, print time, lead time) or the photo are missing, ask: they cannot be invented, and `heightMm`/`layerMm`/`printMins` feed the layer count and print-time copy.
 
@@ -19,8 +19,8 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 | `slug` | kebab-case, unique; the URL `/products/<slug>` and the id client code uses. Fixed once created. |
 | `no` | catalogue number, zero-padded string (`"011"`), shown as `No. 011`; continue from the highest |
 | `title`, `kind` | `kind` is the card's label, e.g. `"Action figure"` |
-| `category` | enum `figures minis frames lamps keychains desk` (= `CategoryId`). A new one needs the enum, a migration, the `CategoryId` union and `CATS` with a label. |
-| `tags` | enum array from `anime fantasy original painted functional gift` (= `TagId`); a new tag needs the same four steps with `TAGS` |
+| `categoryId` | one `Category`, by its id (`figures`, `lamps`…). Add, rename, reorder or delete categories at `/admin/categories`, never in code |
+| `tags` | any number of `Tag` rows, edited on the same page. Cards show them in the tags' own order |
 | `price` | whole rupees (`3499`) |
 | `baseLikes` | the starting count, 0 for every piece; real likes are added on top. Never make likes up |
 | `blurb` / `description` / `alt` | card line / long paragraph / real alt text for the main photo |

@@ -1,5 +1,5 @@
 /**
- * The shape of a product as the pages use it, and the fixed lists around it.
+ * The shape of a product as the pages use it.
  *
  * The products themselves live in the database: server code reads them through
  * lib/catalog-data.ts, client components through useCatalog() (the root layout hands
@@ -25,23 +25,17 @@ export type ProductVideo = {
   poster: string | null;
 };
 
-/** The same strings as the database's Category enum. */
-export type CategoryId =
-  | "figures"
-  | "minis"
-  | "frames"
-  | "lamps"
-  | "keychains"
-  | "desk";
-
-/** The same strings as the database's Tag enum. */
-export type TagId =
-  | "anime"
-  | "fantasy"
-  | "original"
-  | "painted"
-  | "functional"
-  | "gift";
+/**
+ * A category or a tag. The admin edits both at /admin/categories; the shop reads the
+ * lists through getShopLists() on the server and useCatalog() in the browser.
+ */
+export type Term = {
+  /** Its address, /explore?cat=<id> or ?tag=<id>. It never changes, the label can. */
+  id: string;
+  label: string;
+  /** Everyday words that find it in search, e.g. "light" for Lamps. */
+  words: string[];
+};
 
 export type Product = {
   /** The URL slug: /products/<id>. */
@@ -49,13 +43,13 @@ export type Product = {
   /** Catalogue number shown as "No. 004". */
   no: string;
   title: string;
-  cat: CategoryId;
+  cat: Term;
   /** Human-readable kind, e.g. "Action figure". */
   kind: string;
   price: number;
   /** The starting count, 0 for every piece; real likes are added on top. */
   likes: number;
-  tags: TagId[];
+  tags: Term[];
   /** Short line on the shelf card. */
   blurb: string;
   /** Long description in the product sheet. */
@@ -105,29 +99,6 @@ export type HeroPiece = Product & {
   wideImage: { w800: string; w1200: string };
   wideBg: string;
 };
-
-export const CATS: { id: "all" | CategoryId; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "figures", label: "Action figures" },
-  { id: "minis", label: "Miniatures" },
-  { id: "frames", label: "Frames" },
-  { id: "lamps", label: "Lamps" },
-  { id: "keychains", label: "Keychains" },
-  { id: "desk", label: "Desk pieces" },
-];
-
-export const TAGS: { id: TagId; label: string }[] = [
-  { id: "anime", label: "Anime" },
-  { id: "fantasy", label: "Fantasy" },
-  { id: "original", label: "Original designs" },
-  { id: "painted", label: "Hand-painted" },
-  { id: "functional", label: "Functional" },
-  { id: "gift", label: "Gift-ready" },
-];
-
-export function tagLabel(id: TagId): string {
-  return TAGS.find((t) => t.id === id)?.label ?? id;
-}
 
 /* ---------- image sources ---------- */
 

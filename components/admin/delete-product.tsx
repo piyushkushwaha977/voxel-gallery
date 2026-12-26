@@ -13,12 +13,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DANGER } from "./form-dialog";
 import { FormStatus } from "./form-status";
 import { PANEL } from "./styles";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
-
-const DANGER = cn(btn({ variant: "ghost", size: "sm" }), "border-like text-like hover:border-like");
 
 /**
  * Deleting a piece, behind a confirmation. One of the hero's six can't be deleted:

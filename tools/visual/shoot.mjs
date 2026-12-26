@@ -130,11 +130,13 @@ async function run() {
         shot++;
 
         try {
-          const cat = page.getByRole("button", { name: /Action figures/ }).first();
+          // by place, not by name: an admin can rename any of them. The first chip is All.
+          const cat = page.getByRole("group", { name: "Category" }).getByRole("button").nth(1);
           await center(cat);
           await cat.click({ timeout: 4000 });
-          const tagChip = page.getByRole("button", { name: /Hand-painted/ });
-          if (await tagChip.count()) await tagChip.first().click({ timeout: 4000 }).catch(() => {});
+          const tagChips = page.getByRole("group", { name: "Narrow by" }).getByRole("button");
+          const nth = Math.min(3, (await tagChips.count()) - 1);
+          if (nth >= 0) await tagChips.nth(nth).click({ timeout: 4000 }).catch(() => {});
           await page.waitForTimeout(350);
           await snap(page, `${tag}-03-shelf-filtered`);
           await cat.click({ timeout: 4000 }).catch(() => {});

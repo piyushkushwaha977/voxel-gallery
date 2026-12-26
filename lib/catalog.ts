@@ -1,12 +1,4 @@
-import {
-  CATS,
-  TAGS,
-  sqSrc,
-  sqSrcSet,
-  type CategoryId,
-  type Product,
-  type TagId,
-} from "./products";
+import { sqSrc, sqSrcSet, type Product, type Term } from "./products";
 import { searchProducts } from "./search";
 import { formatPrice } from "./format";
 
@@ -35,9 +27,10 @@ export const PRICE_CAPS = [1000, 2500, 3500] as const;
 export type PriceCap = (typeof PRICE_CAPS)[number];
 
 export type ProductFilter = {
-  cat?: CategoryId;
-  /** A piece has to carry every tag listed, so each tag narrows further. */
-  tags?: TagId[];
+  /** A category's id. */
+  cat?: string;
+  /** Tag ids. A piece has to carry every tag listed, so each tag narrows further. */
+  tags?: string[];
   sort?: SortKey;
   /** Free text, matched by lib/search.ts. With "featured", results come best match first. */
   q?: string;
@@ -46,17 +39,27 @@ export type ProductFilter = {
 };
 
 /**
- * Plain-language ways in, for a visitor who does not know the catalogue's words yet.
- * Each is just a filter, so it needs nothing new in the data.
+ * A plain-language way in, for a visitor who does not know the catalogue's words yet
+ * ("A gift", "Lights up"). It is just a filter with a name.
  */
-export const INTENTS: { label: string; filter: ProductFilter }[] = [
-  { label: "A gift", filter: { tags: ["gift"] } },
-  { label: "Under ₹1,000", filter: { max: 1000 } },
-  { label: "Anime fans", filter: { tags: ["anime"] } },
-  { label: "Lights up", filter: { cat: "lamps" } },
-  { label: "For my desk", filter: { cat: "desk" } },
-  { label: "Most loved", filter: { sort: "likes" } },
-];
+export type Shortcut = { id: string; label: string; filter: ProductFilter };
+
+/** What the admin keeps at /admin/categories, each list in the order customers see. */
+export type ShopLists = { categories: Term[]; tags: Term[]; shortcuts: Shortcut[] };
+
+/**
+ * The lists without what would lead to an empty page: a category, tag or shortcut shows
+ * in the shop once a visible piece answers to it.
+ */
+export function listsInUse(lists: ShopLists, products: Product[]): ShopLists {
+  return {
+    categories: lists.categories.filter((c) => products.some((p) => p.cat.id === c.id)),
+    tags: lists.tags.filter((t) => products.some((p) => hasTag(p, t.id))),
+    shortcuts: lists.shortcuts.filter((s) => filterProducts(products, s.filter).length > 0),
+  };
+}
+
+const hasTag = (p: Product, id: string) => p.tags.some((t) => t.id === id);
 
 /**
  * The pieces a filter lets through, in the order it asks for. "Most liked" ranks by the
@@ -70,8 +73,8 @@ export function filterProducts(
   const { cat, tags = [], sort = "featured", q, max } = filter;
   const list = searchProducts(products, q).filter(
     (p) =>
-      (!cat || p.cat === cat) &&
-      tags.every((t) => p.tags.includes(t)) &&
+      (!cat || p.cat.id === cat) &&
+      tags.every((t) => hasTag(p, t)) &&
       (!max || p.price < max),
   );
   const likes = (p: Product) => p.likes + (realLikes[p.id] ?? 0);
@@ -84,8 +87,8 @@ export function filterProducts(
 /** Other pieces in the same category first, then the rest, never the piece itself. */
 export function relatedProducts(products: Product[], product: Product, limit = 3): Product[] {
   const others = products.filter((p) => p.id !== product.id);
-  const same = others.filter((p) => p.cat === product.cat);
-  const rest = others.filter((p) => p.cat !== product.cat);
+  const same = others.filter((p) => p.cat.id === product.cat.id);
+  const rest = others.filter((p) => p.cat.id !== product.cat.id);
   return [...same, ...rest].slice(0, limit);
 }
 
@@ -104,19 +107,15 @@ export function neighboursOf(
   };
 }
 
-/** How many pieces sit in each category, for the filter chips. */
-export function categoryCounts(products: Product[]): Record<"all" | CategoryId, number> {
-  const counts = Object.fromEntries(CATS.map((c) => [c.id, 0])) as Record<
-    "all" | CategoryId,
-    number
-  >;
-  for (const p of products) counts[p.cat] += 1;
-  counts.all = products.length;
+/** How many pieces sit in each category, by its id, for the filter chips. */
+export function categoryCounts(products: Product[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const p of products) counts[p.cat.id] = (counts[p.cat.id] ?? 0) + 1;
   return counts;
 }
 
 export type CategoryCover = {
-  id: CategoryId;
+  id: string;
   label: string;
   count: number;
   /** The first piece in the category, whose photo stands for it. */
@@ -128,12 +127,11 @@ export type CategoryCover = {
  * visitor who does not know the words "Miniature" or "Desk piece" can see them.
  * Synchronous, because the search suggestions in the browser use it as well.
  */
-export function categoryCovers(products: Product[]): CategoryCover[] {
-  return CATS.flatMap((c) => {
-    if (c.id === "all") return [];
-    const inCat = products.filter((p) => p.cat === c.id);
+export function categoryCovers(products: Product[], categories: Term[]): CategoryCover[] {
+  return categories.flatMap((c) => {
+    const inCat = products.filter((p) => p.cat.id === c.id);
     return inCat.length
-      ? [{ id: c.id as CategoryId, label: c.label, count: inCat.length, cover: inCat[0] }]
+      ? [{ id: c.id, label: c.label, count: inCat.length, cover: inCat[0] }]
       : [];
   });
 }
@@ -200,8 +198,6 @@ export function getGallery(product: Product): Gallery {
 
 /* ---------- URL <-> filter ---------- */
 
-const CAT_IDS = new Set<string>(CATS.map((c) => c.id).filter((id) => id !== "all"));
-const TAG_IDS = new Set<string>(TAGS.map((t) => t.id));
 const SORT_KEYS = new Set<string>(SORTS.map((s) => s.value));
 const CAP_KEYS = new Set<string>(PRICE_CAPS.map(String));
 
@@ -213,14 +209,10 @@ type RawParams = { [key: string]: string | string[] | undefined };
 const asList = (v: string | string[] | undefined) =>
   v === undefined ? [] : Array.isArray(v) ? v : [v];
 
-/**
- * Reads /explore?cat=figures&tag=anime&tag=painted&sort=likes into a filter. Anything
- * unknown in the URL is dropped rather than trusted.
- */
 /** A filter as read from the URL: tags and sort always present. */
 export type ExploreFilter = {
-  cat?: CategoryId;
-  tags: TagId[];
+  cat?: string;
+  tags: string[];
   sort: SortKey;
   q?: string;
   max?: PriceCap;
@@ -233,9 +225,14 @@ export function activeCount(f: ExploreFilter): number {
 
 export const budgetLabel = (cap: PriceCap) => `Under ${formatPrice(cap)}`;
 
-export function parseFilter(params: RawParams): ExploreFilter {
-  const cat = asList(params.cat).find((c) => CAT_IDS.has(c)) as CategoryId | undefined;
-  const tags = [...new Set(asList(params.tag).filter((t) => TAG_IDS.has(t)))] as TagId[];
+/**
+ * Reads /explore?cat=figures&tag=anime&tag=painted&sort=likes into a filter. Anything
+ * the shop's lists do not hold is dropped rather than trusted, so a link to a category
+ * that was deleted shows every piece.
+ */
+export function parseFilter(params: RawParams, lists: ShopLists): ExploreFilter {
+  const cat = asList(params.cat).find((id) => lists.categories.some((c) => c.id === id));
+  const tags = [...new Set(asList(params.tag))].filter((id) => lists.tags.some((t) => t.id === id));
   const sort = (asList(params.sort).find((s) => SORT_KEYS.has(s)) ?? "featured") as SortKey;
   const q = asList(params.q)[0]?.replace(/\s+/g, " ").trim().slice(0, MAX_Q) || undefined;
   const maxRaw = asList(params.max).find((m) => CAP_KEYS.has(m));

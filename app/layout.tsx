@@ -6,7 +6,7 @@ import { IconSprite } from "@/components/icons";
 import { Toaster } from "@/components/ui/sonner";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { ContactProvider } from "@/components/contact-provider";
-import { getAllProducts } from "@/lib/catalog-data";
+import { getAllProducts, getShopLists } from "@/lib/catalog-data";
 import { fontVariables } from "@/lib/fonts";
 import { getWhatsappNumber } from "@/lib/settings-data";
 import { SITE_URL } from "@/lib/site-url";
@@ -33,15 +33,21 @@ export const viewport: Viewport = {
 };
 
 /**
- * What client components read from the database: the product list (search, shelf,
- * sheet) and the WhatsApp number. Cached queries, so they are part of the prerendered
- * shell and cost no request per page view.
+ * What client components read from the database: the products with their categories,
+ * tags and shortcuts (search, shelf, sheet) and the WhatsApp number. Cached queries, so
+ * they are part of the prerendered shell and cost no request per page view.
  */
 async function ShopData({ children }: { children: React.ReactNode }) {
-  const [products, whatsapp] = await Promise.all([getAllProducts(), getWhatsappNumber()]);
+  const [products, lists, whatsapp] = await Promise.all([
+    getAllProducts(),
+    getShopLists(),
+    getWhatsappNumber(),
+  ]);
   return (
     <ContactProvider whatsapp={whatsapp}>
-      <CatalogProvider products={products}>{children}</CatalogProvider>
+      <CatalogProvider products={products} lists={lists}>
+        {children}
+      </CatalogProvider>
     </ContactProvider>
   );
 }

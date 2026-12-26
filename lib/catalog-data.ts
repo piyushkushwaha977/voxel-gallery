@@ -6,12 +6,15 @@ import { galleryImage, previewImage, squareImage, videoClip, wideImage } from "@
 import {
   categoryCounts,
   filterProducts,
+  listsInUse,
   neighboursOf,
+  PRICE_CAPS,
   relatedProducts,
   type ProductFilter,
+  type ShopLists,
 } from "@/lib/catalog";
 import { getLikeCounts } from "@/lib/likes";
-import type { Box, HeroPiece, Product } from "@/lib/products";
+import type { Box, HeroPiece, Product, Term } from "@/lib/products";
 
 /**
  * The catalogue's read API: every page asks here for products.
@@ -21,13 +24,16 @@ import type { Box, HeroPiece, Product } from "@/lib/products";
  * no database query. Filtering, sorting and the rest happen in memory on that list,
  * through the pure helpers in lib/catalog.ts.
  *
- * Admin writes call updateTag(PRODUCTS_TAG) for products and updateTag(HERO_TAG) for
- * a slide's photo.
+ * Admin writes call updateTag(PRODUCTS_TAG) for products, categories, tags and
+ * shortcuts (a product carries its category's and tags' names, so they expire together),
+ * and updateTag(HERO_TAG) for a slide's photo.
  */
 export const PRODUCTS_TAG = "products";
 export const HERO_TAG = "hero";
 
 const productInclude = {
+  category: true,
+  tags: { orderBy: { position: "asc" } },
   photos: { orderBy: { position: "asc" } },
 } satisfies Prisma.ProductInclude;
 
@@ -37,17 +43,21 @@ function box(row: { boxTop: number; boxBottom: number; boxLeft: number; boxRight
   return { top: row.boxTop, bottom: row.boxBottom, left: row.boxLeft, right: row.boxRight };
 }
 
+function toTerm(row: { id: string; name: string; words: string[] }): Term {
+  return { id: row.id, label: row.name, words: row.words };
+}
+
 function toProduct(row: ProductRow): Product {
   const clip = videoClip(row.videoFile, row.videoPoster, row.videoId);
   return {
     id: row.slug,
     no: row.no,
     title: row.title,
-    cat: row.category,
+    cat: toTerm(row.category),
     kind: row.kind,
     price: row.price,
     likes: row.baseLikes,
-    tags: row.tags,
+    tags: row.tags.map(toTerm),
     blurb: row.blurb,
     desc: row.description,
     alt: row.alt,
@@ -84,6 +94,37 @@ export async function getAllProducts(): Promise<Product[]> {
     include: productInclude,
   });
   return rows.map(toProduct);
+}
+
+/**
+ * The categories, tags and shortcuts the shop shows, in the admin's order. One that no
+ * visible piece answers to is left out, so no filter leads to an empty page.
+ */
+export async function getShopLists(): Promise<ShopLists> {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  cacheLife("max");
+  const [categories, tags, shortcuts, products] = await Promise.all([
+    db.category.findMany({ orderBy: { position: "asc" } }),
+    db.tag.findMany({ orderBy: { position: "asc" } }),
+    db.shortcut.findMany({ orderBy: { position: "asc" } }),
+    getAllProducts(),
+  ]);
+  const lists: ShopLists = {
+    categories: categories.map(toTerm),
+    tags: tags.map(toTerm),
+    shortcuts: shortcuts.map((s) => ({
+      id: s.id,
+      label: s.label,
+      filter: {
+        cat: s.categoryId ?? undefined,
+        tags: s.tagId ? [s.tagId] : undefined,
+        max: PRICE_CAPS.find((cap) => cap === s.maxPrice),
+        sort: s.mostLiked ? "likes" : undefined,
+      },
+    })),
+  };
+  return listsInUse(lists, products);
 }
 
 /** The hero's six slides, in rotation order, each with its product. */

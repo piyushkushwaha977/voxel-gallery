@@ -1,13 +1,16 @@
-import { CATS, TAGS, type CategoryId, type Product } from "./products";
+import type { Product, Term } from "./products";
 
 /**
  * Search over the catalogue, shared by the header's search box and /explore?q=.
  *
  * It is deliberately small: words are matched by prefix ("drag" finds "dragon"),
- * accents and case are ignored, a trailing plural "s" is forgiven, and a few
- * everyday words are mapped onto the catalogue's own ("present" finds gift-ready
- * pieces, "light" finds lamps). Every word typed has to match somewhere, so each one
- * narrows the list; the score only orders what is left.
+ * accents and case are ignored, a trailing plural "s" is forgiven, and everyday words
+ * stand for the catalogue's own ("present" finds gift-ready pieces, "light" finds
+ * lamps). Every word typed has to match somewhere, so each one narrows the list; the
+ * score only orders what is left.
+ *
+ * The everyday words are the "Search words" an admin gives each category and tag. One
+ * finds everything in its category or tag, and any other piece that names it.
  *
  * It runs on plain data, so the server (explore) and the browser (suggestions) give
  * the same answer. When the catalogue moves to Postgres this becomes a full-text
@@ -23,43 +26,21 @@ export function normalize(s: string): string {
     .trim();
 }
 
-/** Everyday words a visitor might type, pointed at words the catalogue uses. */
-const SYNONYMS: Record<string, string[]> = {
-  present: ["gift"],
-  birthday: ["gift"],
-  anniversary: ["gift"],
-  light: ["lamp", "led"],
-  glow: ["lamp", "led"],
-  statue: ["figure", "statue"],
-  toy: ["figure"],
-  doll: ["figure"],
-  collectible: ["figure", "collector"],
-  key: ["keychain"],
-  keyring: ["keychain"],
-  bag: ["keychain"],
-  photo: ["frame"],
-  picture: ["frame"],
-  wall: ["frame"],
-  poster: ["frame"],
-  mini: ["miniature"],
-  scene: ["diorama"],
-  office: ["desk"],
-  gaming: ["controller"],
-  gamer: ["controller"],
-  manga: ["anime"],
-  paint: ["painted"],
-  handmade: ["painted"],
-};
+/** Everyday words that stand for something other than a category or a tag. */
+const OTHER_WORDS = new Map([
+  ["light", "led"],
+  ["glow", "led"],
+  ["collectible", "collector"],
+  ["scene", "diorama"],
+  ["gaming", "controller"],
+  ["gamer", "controller"],
+]);
 
 type Field = { words: string[]; weight: number };
 
 function words(...parts: (string | undefined)[]): string[] {
   return normalize(parts.filter(Boolean).join(" ")).split(" ").filter(Boolean);
 }
-
-const catLabel = (id: CategoryId) => CATS.find((c) => c.id === id)?.label ?? id;
-const tagText = (p: Product) =>
-  p.tags.map((t) => `${t} ${TAGS.find((x) => x.id === t)?.label ?? ""}`).join(" ");
 
 /** Per product, the fields a word can match, heaviest first. Built once. */
 const INDEX = new WeakMap<Product, Field[]>();
@@ -69,8 +50,8 @@ function fieldsOf(p: Product): Field[] {
   if (!f) {
     f = [
       { words: words(p.title), weight: 6 },
-      { words: words(p.kind, catLabel(p.cat), p.cat), weight: 4 },
-      { words: words(tagText(p)), weight: 3 },
+      { words: words(p.kind, p.cat.label, p.cat.id), weight: 4 },
+      { words: words(...p.tags.flatMap((t) => [t.id, t.label])), weight: 3 },
       { words: words(p.material, p.finish, p.blurb), weight: 1.5 },
       { words: words(p.desc, p.alt), weight: 0.5 },
     ];
@@ -79,33 +60,71 @@ function fieldsOf(p: Product): Field[] {
   return f;
 }
 
-/** The ways one typed word may appear: itself, without a plural "s", its synonyms. */
-function variants(token: string): string[] {
-  const out = new Set([token]);
-  if (token.length > 3 && token.endsWith("s")) out.add(token.slice(0, -1));
-  for (const v of [...out]) for (const syn of SYNONYMS[v] ?? []) out.add(syn);
-  return [...out];
+/** Without a plural "s": "lamps" is "lamp". Matching is by prefix, so that finds both. */
+const singular = (w: string) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+
+/** What a word may be matched as: each entry is one word, or a name of several. */
+type Alternatives = string[][];
+
+/** The categories and tags the pieces carry, by each of their search words. */
+const TERMS = new WeakMap<Product[], Map<string, Term[]>>();
+
+function termsByWord(products: Product[]): Map<string, Term[]> {
+  let byWord = TERMS.get(products);
+  if (!byWord) {
+    byWord = new Map();
+    const seen = new Set<string>();
+    for (const p of products) {
+      for (const [kind, t] of [["cat", p.cat] as const, ...p.tags.map((t) => ["tag", t] as const)]) {
+        if (seen.has(`${kind}:${t.id}`)) continue;
+        seen.add(`${kind}:${t.id}`);
+        for (const w of t.words) byWord.set(w, [...(byWord.get(w) ?? []), t]);
+      }
+    }
+    TERMS.set(products, byWord);
+  }
+  return byWord;
 }
 
-function tokens(q: string): string[][] {
-  return normalize(q).split(" ").filter(Boolean).slice(0, 8).map(variants);
+/** A typed word as itself and without a plural "s". */
+const forms = (token: string) => [...new Set([token, singular(token)])];
+
+function tokens(q: string): string[] {
+  return normalize(q).split(" ").filter(Boolean).slice(0, 8);
+}
+
+/** A typed word, plus the name and address of every category or tag it stands for. */
+function alternatives(token: string, byWord: Map<string, Term[]>): Alternatives {
+  const out: Alternatives = [];
+  for (const w of forms(token)) {
+    out.push([w]);
+    const other = OTHER_WORDS.get(w);
+    if (other) out.push([other]);
+    for (const t of byWord.get(w) ?? []) {
+      out.push(words(t.id).map(singular), words(t.label).map(singular));
+    }
+  }
+  return out.filter((name) => name.length > 0);
+}
+
+/** How well one field holds a word, or every word of a name: 0 if it does not. */
+function fieldScore(field: Field, name: string[]): number {
+  let whole = true;
+  for (const a of name) {
+    if (!field.words.some((w) => w.startsWith(a))) return 0;
+    whole &&= field.words.includes(a);
+  }
+  // a whole-word hit counts a little more than a prefix
+  return field.weight * (whole ? 1.25 : 1);
 }
 
 /** Score of one product for the query, or 0 if any word is missing. */
-function score(p: Product, query: string[][]): number {
+function score(p: Product, query: Alternatives[]): number {
   let total = 0;
   for (const alts of query) {
     let best = 0;
     for (const field of fieldsOf(p)) {
-      for (const w of field.words) {
-        for (const a of alts) {
-          if (w.startsWith(a)) {
-            // a whole-word hit counts a little more than a prefix
-            const s = field.weight * (w === a ? 1.25 : 1);
-            if (s > best) best = s;
-          }
-        }
-      }
+      for (const name of alts) best = Math.max(best, fieldScore(field, name));
     }
     if (best === 0) return 0;
     total += best;
@@ -115,8 +134,10 @@ function score(p: Product, query: string[][]): number {
 
 /** Products matching every word of `q`, best first. An empty query returns them all. */
 export function searchProducts(products: Product[], q: string | undefined): Product[] {
-  const query = tokens(q ?? "");
-  if (!query.length) return products;
+  const typed = tokens(q ?? "");
+  if (!typed.length) return products;
+  const byWord = termsByWord(products);
+  const query = typed.map((t) => alternatives(t, byWord));
   return products
     .map((p, i) => ({ p, i, s: score(p, query) }))
     .filter((r) => r.s > 0)
@@ -124,14 +145,14 @@ export function searchProducts(products: Product[], q: string | undefined): Prod
     .map((r) => r.p);
 }
 
-/** Categories whose name matches the query, for the suggestions list. */
-export function searchCategories(q: string): { id: CategoryId; label: string }[] {
-  const query = tokens(q);
-  if (!query.length) return [];
-  return CATS.filter((c): c is { id: CategoryId; label: string } => c.id !== "all").filter(
-    (c) => {
-      const ws = words(c.label, c.id);
-      return query.every((alts) => ws.some((w) => alts.some((a) => w.startsWith(a))));
-    },
-  );
+/** Categories whose name or search words match the query, for the suggestions list. */
+export function searchCategories(q: string, categories: Term[]): Term[] {
+  const typed = tokens(q);
+  if (!typed.length) return [];
+  return categories.filter((c) => {
+    const name = words(c.label, c.id);
+    return typed.every((token) =>
+      forms(token).some((f) => c.words.includes(f) || name.some((w) => w.startsWith(f))),
+    );
+  });
 }

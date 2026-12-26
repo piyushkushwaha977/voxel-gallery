@@ -3,8 +3,8 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
-import { AuthError, requireAdmin } from "@/lib/auth";
+import type { z } from "zod";
+import { adminOrError, invalid, invalidField, moveOne } from "@/lib/admin-action";
 import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
 import { deleteUpload, prepareClip } from "@/lib/cloudinary";
 import { VISIBILITY_TAG } from "@/lib/likes";
@@ -32,24 +32,6 @@ import {
  * Uploads that a save replaces or drops, or that belonged to a deleted piece, are
  * removed from Cloudinary. Only uploads: the local files under public are never touched.
  */
-
-async function adminOrError(): Promise<FormState | null> {
-  try {
-    await requireAdmin();
-    return null;
-  } catch (err) {
-    if (err instanceof AuthError) return { status: "error", message: err.message };
-    throw err;
-  }
-}
-
-function invalid(error: z.ZodError): FormState {
-  return {
-    status: "error",
-    message: "Check the highlighted fields.",
-    fieldErrors: z.flattenError(error).fieldErrors as FormState["fieldErrors"],
-  };
-}
 
 /** Deletes an upload the database no longer points at. A failure is logged, never fatal. */
 async function dropUpload(
@@ -89,10 +71,9 @@ function photoRows(photos: ProductInput["photos"]) {
 function productColumns(d: ProductInput) {
   return {
     title: d.title,
-    category: d.category,
+    categoryId: d.category,
     kind: d.kind,
     price: d.price,
-    tags: d.tags,
     blurb: d.blurb,
     description: d.description,
     alt: d.alt,
@@ -116,6 +97,34 @@ function productColumns(d: ProductInput) {
 
 /* ---------- products ---------- */
 
+/**
+ * The form was drawn from the lists as they were then. If a category or a tag has been
+ * deleted since, say so on the field, before anything is written.
+ */
+async function goneFromLists(d: ProductInput): Promise<FormState | null> {
+  const [category, tags] = await Promise.all([
+    db.category.count({ where: { id: d.category } }),
+    db.tag.count({ where: { id: { in: d.tags } } }),
+  ]);
+  if (!category) return invalidField("category", "This category was deleted. Reload the page and pick another");
+  if (tags !== d.tags.length) return invalidField("tags", "One of these tags was deleted. Reload the page");
+  return null;
+}
+
+const tagRefs = (d: ProductInput) => d.tags.map((id) => ({ id }));
+
+/** The same, for one deleted in the moment between that check and the write. */
+function listRowGone(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2003" || err.code === "P2025")
+  );
+}
+
+const LISTS_CHANGED: FormState = {
+  status: "error",
+  message: "The categories or tags just changed. Reload the page and save again.",
+};
+
 /** A built-in file can stay on the piece that came with it, and go nowhere else. */
 function notItsOwn(): FormState {
   return {
@@ -134,12 +143,10 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
   if (d.photos.some((ph) => "file" in ph) || (d.video && "file" in d.video)) return notItsOwn();
 
   if (await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } })) {
-    return {
-      status: "error",
-      message: "Check the highlighted fields.",
-      fieldErrors: { slug: ["Another piece already uses this slug"] },
-    };
+    return invalidField("slug", "Another piece already uses this slug");
   }
+  const gone = await goneFromLists(d);
+  if (gone) return gone;
 
   // The next catalogue number after the highest, and the last place on the shelf.
   const [numbers, last] = await Promise.all([
@@ -160,10 +167,12 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
         imageId: d.imageId,
         videoId: d.video && "videoId" in d.video ? d.video.videoId : null,
         videoAlt: d.video?.alt ?? null,
+        tags: { connect: tagRefs(d) },
         photos: { create: photoRows(d.photos) },
       },
     });
   } catch (err) {
+    if (listRowGone(err)) return LISTS_CHANGED;
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return { status: "error", message: "That slug or catalogue number was just taken. Save again." };
     }
@@ -208,27 +217,36 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
   if (d.photos.some((ph) => "file" in ph && !ownFiles.has(ph.file))) return notItsOwn();
   if (d.video && "file" in d.video && d.video.file !== current.videoFile) return notItsOwn();
 
+  const gone = await goneFromLists(d);
+  if (gone) return gone;
+
   const newPhoto = d.imageId && d.imageId !== current.imageId ? d.imageId : null;
   const videoId = d.video && "videoId" in d.video ? d.video.videoId : null;
   const keepsFile = d.video !== null && "file" in d.video;
 
   // The list is replaced as a whole, in one transaction with the piece: it is either
   // the new list or the old one, never half of each.
-  await db.$transaction([
-    db.productPhoto.deleteMany({ where: { productId: current.id } }),
-    db.product.update({
-      where: { id: current.id },
-      data: {
-        ...productColumns(d),
-        ...(newPhoto ? { imageId: newPhoto, img: null } : {}),
-        videoId,
-        videoFile: keepsFile ? current.videoFile : null,
-        videoPoster: keepsFile ? current.videoPoster : null,
-        videoAlt: d.video?.alt ?? null,
-        photos: { create: photoRows(d.photos) },
-      },
-    }),
-  ]);
+  try {
+    await db.$transaction([
+      db.productPhoto.deleteMany({ where: { productId: current.id } }),
+      db.product.update({
+        where: { id: current.id },
+        data: {
+          ...productColumns(d),
+          ...(newPhoto ? { imageId: newPhoto, img: null } : {}),
+          videoId,
+          videoFile: keepsFile ? current.videoFile : null,
+          videoPoster: keepsFile ? current.videoPoster : null,
+          videoAlt: d.video?.alt ?? null,
+          tags: { set: tagRefs(d) },
+          photos: { create: photoRows(d.photos) },
+        },
+      }),
+    ]);
+  } catch (err) {
+    if (listRowGone(err)) return LISTS_CHANGED;
+    throw err;
+  }
 
   // Only now that the database has let go of them: the uploads this save replaced.
   const kept = new Set(d.photos.flatMap((ph) => ("imageId" in ph ? [ph.imageId] : [])));
@@ -313,13 +331,11 @@ export async function moveProduct(input: unknown): Promise<FormState> {
   });
   const from = shelf.findIndex((p) => p.slug === slug);
   if (from === -1) return { status: "error", message: "This piece no longer exists." };
-  const to = direction === "up" ? from - 1 : from + 1;
-  if (to < 0 || to >= shelf.length) return { status: "saved", message: "It is already at the end." };
+  const next = moveOne(shelf, from, direction);
+  if (!next) return { status: "saved", message: "It is already at the end." };
 
-  const { title } = shelf[from];
-  [shelf[from], shelf[to]] = [shelf[to], shelf[from]];
   await db.$transaction(
-    shelf.flatMap((p, i) =>
+    next.flatMap((p, i) =>
       p.position === i + 1
         ? []
         : [db.product.update({ where: { id: p.id }, data: { position: i + 1 } })],
@@ -328,7 +344,10 @@ export async function moveProduct(input: unknown): Promise<FormState> {
 
   updateTag(PRODUCTS_TAG);
   refresh();
-  return { status: "saved", message: `${title} is now number ${to + 1} on the shelf.` };
+  return {
+    status: "saved",
+    message: `${shelf[from].title} is now number ${next.indexOf(shelf[from]) + 1} on the shelf.`,
+  };
 }
 
 /* ---------- the hero ---------- */

@@ -38,8 +38,21 @@ cloudinary.config({
   secure: true,
 });
 
-/** Creates one piece with its photo already uploaded, and returns its row id. */
+/**
+ * Creates one piece with its photo already uploaded, and returns its row id. The
+ * categories and tags come with the migrations, but an admin may have deleted one since:
+ * better to stop and name it than to bring it back, and before anything is uploaded.
+ */
 async function createProduct(p: SeedProduct, position: number): Promise<string> {
+  const [category, tags] = await Promise.all([
+    db.category.count({ where: { id: p.cat } }),
+    db.tag.findMany({ where: { id: { in: p.tags } }, select: { id: true } }),
+  ]);
+  const gone = p.tags.filter((id) => !tags.some((t) => t.id === id));
+  if (!category || gone.length) {
+    const what = category ? `the tag ${gone.join(", ")}` : `the category ${p.cat}`;
+    throw new Error(`${p.id} needs ${what}, which was deleted. Change it in prisma/seed-data.ts.`);
+  }
   const { public_id: imageId } = await cloudinary.uploader.upload(`prisma/photos/${p.img}.webp`, {
     folder: UPLOAD_FOLDERS.products,
   });
@@ -49,10 +62,10 @@ async function createProduct(p: SeedProduct, position: number): Promise<string> 
         slug: p.id,
         no: p.no,
         title: p.title,
-        category: p.cat,
+        categoryId: p.cat,
         kind: p.kind,
         price: p.price,
-        tags: p.tags,
+        tags: { connect: p.tags.map((id) => ({ id })) },
         blurb: p.blurb,
         description: p.desc,
         alt: p.alt,

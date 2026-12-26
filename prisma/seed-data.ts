@@ -1,4 +1,4 @@
-import type { Box, CategoryId, TagId } from "../lib/products";
+import type { Box } from "../lib/products";
 
 /**
  * The six pieces the shop opened with, for prisma/seed.ts. The app never imports
@@ -19,10 +19,11 @@ export type SeedProduct = {
   id: string;
   no: string;
   title: string;
-  cat: CategoryId;
+  /** A category's id and tags' ids, as the migration that made those tables named them. */
+  cat: string;
   kind: string;
   price: number;
-  tags: TagId[];
+  tags: string[];
   blurb: string;
   desc: string;
   alt: string;
