@@ -22,7 +22,7 @@ export const likesTagFor = (clerkId: string) => `likes:${clerkId}`;
  */
 export const VISIBILITY_TAG = "product-visibility";
 
-/** Real likes per product slug, on top of each product's published sample count. */
+/** Real likes per product slug, on top of each product's starting count. */
 export async function getLikeCounts(): Promise<Record<string, number>> {
   "use cache";
   cacheTag(LIKE_COUNTS_TAG, VISIBILITY_TAG);

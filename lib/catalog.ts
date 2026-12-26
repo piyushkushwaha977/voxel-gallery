@@ -60,7 +60,7 @@ export const INTENTS: { label: string; filter: ProductFilter }[] = [
 
 /**
  * The pieces a filter lets through, in the order it asks for. "Most liked" ranks by the
- * number the hearts show: the published count plus the real likes, per slug.
+ * number the hearts show: the starting count plus the real likes, per slug.
  */
 export function filterProducts(
   products: Product[],

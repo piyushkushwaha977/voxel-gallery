@@ -30,7 +30,7 @@ import {
  * is expired (updateTag), so every page shows the change on its next view.
  *
  * Uploads that a save replaces or drops, or that belonged to a deleted piece, are
- * removed from Cloudinary. Only uploads: the seeded pieces' local files are never touched.
+ * removed from Cloudinary. Only uploads: the local files under public are never touched.
  */
 
 async function adminOrError(): Promise<FormState | null> {

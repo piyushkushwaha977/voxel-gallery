@@ -53,7 +53,7 @@ export type Product = {
   /** Human-readable kind, e.g. "Action figure". */
   kind: string;
   price: number;
-  /** The published sample count; real likes are added on top. */
+  /** The starting count, 0 for every piece; real likes are added on top. */
   likes: number;
   tags: TagId[];
   /** Short line on the shelf card. */

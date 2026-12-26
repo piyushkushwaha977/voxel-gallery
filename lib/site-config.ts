@@ -46,8 +46,6 @@ export const LOGIN_HREF = "/login";
 
 export const FOOTER = {
   copyright: "© 2026 Voxel · 3D prints, finished by hand",
-  disclaimer:
-    "Design preview. Products, prices and likes are samples.",
 } as const;
 
 /** Studio specs strip under the hero. */

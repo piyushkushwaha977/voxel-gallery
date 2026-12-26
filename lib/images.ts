@@ -2,9 +2,9 @@ import { getCldImageUrl } from "next-cloudinary";
 import type { HeroPiece, ProductVideo, SquareImage } from "@/lib/products";
 
 /**
- * Every photo is either a local file (the six pieces the shop opened with, under
- * public/img) or a Cloudinary upload (anything the admin has replaced or added). These
- * turn the database's reference into the exact URLs the page renders.
+ * Every photo is either a Cloudinary upload (every product's) or a local file under
+ * public/img (the hero's six wide photos, until an admin replaces them). These turn the
+ * database's reference into the exact URLs the page renders.
  *
  * Cloudinary crops with `c_fill,g_auto` to the size asked for, so an upload of any
  * shape comes out square (or 4:3 for the hero). The admin's box editor builds its

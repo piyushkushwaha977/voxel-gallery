@@ -1,26 +1,46 @@
 /**
  * Seeds the six opening pieces and their six hero slides: `npm run db:seed`.
  *
- * Create-only: a piece or slide that already exists is left exactly as it is, so a
- * second run never undoes an admin's edits. The hero gets its six slides here and
- * nowhere else; the database refuses a seventh (see the products_and_hero_slides
- * migration).
+ * Two steps, both safe to run again:
  *
- * Runs under tsx, outside Next.js, so it builds its own client rather than importing
- * lib/db.ts (which is server-only), and loads the same env files as prisma.config.ts.
+ *   1. Create what is missing. A piece or slide that already exists is left exactly as
+ *      it is, so a second run never undoes an admin's edits. The hero gets its six
+ *      slides here and nowhere else; the database refuses a seventh (see the
+ *      products_and_hero_slides migration).
+ *   2. Move each piece's main photo from public/img to Cloudinary, where the admin's
+ *      uploads live. A piece that already has an upload is skipped, so a photo an admin
+ *      chose is never replaced. The hero's wide photos stay in public/img.
+ *
+ * Runs under tsx, outside Next.js, so it builds its own Prisma client and Cloudinary
+ * setup rather than importing lib/db.ts and lib/cloudinary.ts (both server-only), and
+ * loads the same env files as prisma.config.ts.
  */
 import { config } from "dotenv";
+import { v2 as cloudinary } from "cloudinary";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../lib/generated/prisma/client";
+import { UPLOAD_FOLDERS } from "../lib/validation";
 import { SEED_PRODUCTS } from "./seed-data";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set: add it to .env.local (see .env.example).");
-const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
+function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set: add it to .env.local (see .env.example).`);
+  return value;
+}
 
-async function main() {
+const db = new PrismaClient({
+  adapter: new PrismaNeon({ connectionString: env("DATABASE_URL") }),
+});
+cloudinary.config({
+  cloud_name: env("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME"),
+  api_key: env("NEXT_PUBLIC_CLOUDINARY_API_KEY"),
+  api_secret: env("CLOUDINARY_API_SECRET"),
+  secure: true,
+});
+
+async function createMissing() {
   for (const [i, p] of SEED_PRODUCTS.entries()) {
     const position = i + 1;
     const product = await db.product.upsert({
@@ -33,7 +53,6 @@ async function main() {
         category: p.cat,
         kind: p.kind,
         price: p.price,
-        baseLikes: p.likes,
         tags: p.tags,
         blurb: p.blurb,
         description: p.desc,
@@ -53,17 +72,7 @@ async function main() {
         used: p.used,
         finish: p.finish,
         lead: p.lead,
-        videoFile: p.video?.file ?? null,
-        videoAlt: p.video?.alt ?? null,
-        videoPoster: p.video?.poster ?? null,
         position,
-        photos: {
-          create: (p.photos ?? []).map((ph, k) => ({
-            position: k + 1,
-            file: ph.file,
-            alt: ph.alt,
-          })),
-        },
       },
       select: { id: true },
     });
@@ -83,9 +92,41 @@ async function main() {
       },
     });
   }
+}
+
+/** Uploads one piece's main photo and points the piece at it. False if it had one already. */
+async function moveMainPhoto(slug: string): Promise<boolean> {
+  const { id, img } = await db.product.findUniqueOrThrow({
+    where: { slug },
+    select: { id: true, img: true },
+  });
+  if (!img) return false;
+
+  const { public_id: imageId } = await cloudinary.uploader.upload(`public/img/${img}-896.webp`, {
+    folder: UPLOAD_FOLDERS.products,
+  });
+  try {
+    // `img` again in the filter: if an admin replaced the photo meanwhile, theirs stays.
+    await db.product.update({ where: { id, img }, data: { img: null, imageId } });
+  } catch (err) {
+    // Nothing points at the upload, so it goes. If that fails too, name it.
+    await cloudinary.uploader
+      .destroy(imageId)
+      .catch(() => console.error(`Left behind in Cloudinary: ${imageId}`));
+    throw err;
+  }
+  console.log(`${slug}: main photo is now ${imageId}`);
+  return true;
+}
+
+async function main() {
+  await createMissing();
+
+  let moved = 0;
+  for (const p of SEED_PRODUCTS) if (await moveMainPhoto(p.id)) moved++;
 
   const [products, slides] = await Promise.all([db.product.count(), db.heroSlide.count()]);
-  console.log(`Seeded: ${products} products, ${slides} hero slides.`);
+  console.log(`Seeded: ${products} products, ${slides} hero slides, ${moved} photos moved to Cloudinary.`);
 }
 
 main()

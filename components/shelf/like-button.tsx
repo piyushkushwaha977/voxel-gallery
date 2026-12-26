@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 /**
  * Glass sits over a product photo, plain sits in the sheet beside the main CTA.
  * A like puts the piece on the visitor's wishlist (hooks/use-likes.ts); signed out,
- * the button sends them to log in instead. The count is the published total plus
+ * the button sends them to log in instead. The count is the starting one plus
  * everyone's real likes.
  */
 /* Literal strings per variant: Tailwind's scanner cannot see `like--${variant}`. */

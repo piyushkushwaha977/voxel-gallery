@@ -82,7 +82,7 @@ export function PhotoField({
   errors,
 }: {
   shape: "square" | "wide";
-  /** The current photo: a local basename (seeded pieces) or a Cloudinary id. */
+  /** The current photo: a local basename (the hero's six) or a Cloudinary id. */
   img: string | null;
   imageId: string | null;
   box: Box;

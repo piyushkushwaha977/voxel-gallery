@@ -14,7 +14,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    // `npm run db:seed`: the six opening pieces and their hero slides, create-only.
+    // `npm run db:seed`: the six opening pieces and their hero slides; safe to run again.
     seed: "tsx prisma/seed.ts",
   },
   datasource: {

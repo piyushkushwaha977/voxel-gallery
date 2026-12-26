@@ -25,7 +25,6 @@ export function SiteFooter() {
             Instagram
           </a>
         </nav>
-        <span>{FOOTER.disclaimer}</span>
       </div>
     </footer>
   );

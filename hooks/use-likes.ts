@@ -24,7 +24,7 @@ type LikesState = {
   /** Whose state this is: a Clerk user id, "" for signed out, null before the first load. */
   owner: string | null;
   liked: ReadonlySet<string>;
-  /** Real likes per slug, on top of each product's published sample count. */
+  /** Real likes per slug, on top of each product's starting count. */
   counts: Readonly<Record<string, number>>;
 };
 
@@ -139,7 +139,7 @@ export function useLikes() {
 
   const isLiked = useCallback((id: string) => snap.liked.has(id), [snap]);
 
-  /** The published count plus everyone's real likes, yours included. */
+  /** The starting count plus everyone's real likes, yours included. */
   const countFor = useCallback(
     (id: string, base: number) => base + (snap.counts[id] ?? 0),
     [snap],

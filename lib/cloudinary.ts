@@ -29,7 +29,7 @@ export function getCloudinary() {
 /**
  * Deletes one upload by public id and purges its CDN copies. An asset that is
  * already gone counts as done. Only ever called for an upload the admin replaced or
- * deleted: the seeded pieces' local files under public are never touched. Cloudinary
+ * deleted: the local files under public are never touched. Cloudinary
  * keeps images and videos apart, so the kind has to be said.
  */
 export async function deleteUpload(publicId: string, kind: "image" | "video"): Promise<void> {

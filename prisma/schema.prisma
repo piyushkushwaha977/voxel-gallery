@@ -70,7 +70,7 @@ model Product {
   kind        String
   /// Whole rupees.
   price       Int
-  /// The published sample count; real likes are added on top of it.
+  /// The starting count, 0 for every piece; real likes are added on top of it.
   baseLikes   Int      @default(0)
   tags        Tag[]
   /// One short line on the shelf card.

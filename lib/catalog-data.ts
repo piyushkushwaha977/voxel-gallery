@@ -117,7 +117,7 @@ async function realLikesOrNone(): Promise<Record<string, number>> {
   try {
     return await getLikeCounts();
   } catch (err) {
-    console.error("Like counts could not be read; ranking by the published ones.", err);
+    console.error("Like counts could not be read; ranking without them.", err);
     return {};
   }
 }
