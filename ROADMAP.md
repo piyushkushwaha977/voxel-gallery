@@ -3,7 +3,6 @@
 Built: client and admin roles, products and the hero in Neon, the wishlist, Clerk's webhook (through the ngrok tunnel), the admin panel (products with photos and video, hiding, shelf order, search), and the shop's own "not found" and error pages, sitemap, `robots.txt` and link pictures. What remains, ordered by what stands between this and a real launch:
 
 ## 1. Your steps (no code)
-- Save your real WhatsApp number at `/admin/settings`, if you have not yet.
 - Add real extra photos and a video to the six opening pieces at `/admin/products`: the stock ones are gone, so each shows its main photo only. Their main photos are 896px wide; a larger one looks sharper on big screens.
 - After changing main photos, run `npm run og` (with `npm run dev` running) so the shop's link picture shows your real pieces.
 
