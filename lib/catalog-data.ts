@@ -10,6 +10,7 @@ import {
   relatedProducts,
   type ProductFilter,
 } from "@/lib/catalog";
+import { getLikeCounts } from "@/lib/likes";
 import type { Box, HeroPiece, Product } from "@/lib/products";
 
 /**
@@ -104,7 +105,21 @@ export async function getHeroPieces(): Promise<HeroPiece[]> {
 }
 
 export async function getProducts(filter: ProductFilter = {}): Promise<Product[]> {
-  return filterProducts(await getAllProducts(), filter);
+  const [products, realLikes] = await Promise.all([
+    getAllProducts(),
+    filter.sort === "likes" ? realLikesOrNone() : undefined,
+  ]);
+  return filterProducts(products, filter, realLikes);
+}
+
+/** Without the real likes the order is a little off, which beats no page at all. */
+async function realLikesOrNone(): Promise<Record<string, number>> {
+  try {
+    return await getLikeCounts();
+  } catch (err) {
+    console.error("Like counts could not be read; ranking by the published ones.", err);
+    return {};
+  }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

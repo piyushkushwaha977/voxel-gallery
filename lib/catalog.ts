@@ -58,8 +58,15 @@ export const INTENTS: { label: string; filter: ProductFilter }[] = [
   { label: "Most loved", filter: { sort: "likes" } },
 ];
 
-/** The pieces a filter lets through, in the order it asks for. */
-export function filterProducts(products: Product[], filter: ProductFilter = {}): Product[] {
+/**
+ * The pieces a filter lets through, in the order it asks for. "Most liked" ranks by the
+ * number the hearts show: the published count plus the real likes, per slug.
+ */
+export function filterProducts(
+  products: Product[],
+  filter: ProductFilter = {},
+  realLikes: Readonly<Record<string, number>> = {},
+): Product[] {
   const { cat, tags = [], sort = "featured", q, max } = filter;
   const list = searchProducts(products, q).filter(
     (p) =>
@@ -67,7 +74,8 @@ export function filterProducts(products: Product[], filter: ProductFilter = {}):
       tags.every((t) => p.tags.includes(t)) &&
       (!max || p.price < max),
   );
-  if (sort === "likes") list.sort((a, b) => b.likes - a.likes);
+  const likes = (p: Product) => p.likes + (realLikes[p.id] ?? 0);
+  if (sort === "likes") list.sort((a, b) => likes(b) - likes(a));
   else if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
   else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
   return list;
