@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { galleryImage, squareImage, wideImage } from "@/lib/images";
+import { galleryImage, squareImage, videoClip, wideImage } from "@/lib/images";
 import {
   categoryCounts,
   filterProducts,
@@ -37,6 +37,7 @@ function box(row: { boxTop: number; boxBottom: number; boxLeft: number; boxRight
 }
 
 function toProduct(row: ProductRow): Product {
+  const clip = videoClip(row.videoFile, row.videoPoster, row.videoId);
   return {
     id: row.slug,
     no: row.no,
@@ -51,9 +52,7 @@ function toProduct(row: ProductRow): Product {
     alt: row.alt,
     image: squareImage(row.img, row.imageId),
     photos: row.photos.map((ph) => ({ ...galleryImage(ph.file, ph.imageId), alt: ph.alt })),
-    video: row.videoFile
-      ? { file: row.videoFile, alt: row.videoAlt ?? "", poster: row.videoPoster ?? undefined }
-      : undefined,
+    video: clip ? { ...clip, alt: row.videoAlt ?? "" } : undefined,
     bg: row.bg,
     accent: row.accent,
     sq: box(row),

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AuthError, requireAdmin } from "@/lib/auth";
 import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
-import { deleteImage } from "@/lib/cloudinary";
+import { deleteUpload, prepareClip } from "@/lib/cloudinary";
 import { SETTINGS_TAG } from "@/lib/settings-data";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
@@ -27,8 +27,8 @@ import {
  * with zod before it touches the database. After a write the shop's cached catalogue
  * is expired (updateTag), so every page shows the change on its next view.
  *
- * Uploads that a save replaces, or that belonged to a deleted piece, are removed from
- * Cloudinary. Only `imageId`s: the seeded pieces' local files are never touched.
+ * Uploads that a save replaces or drops, or that belonged to a deleted piece, are
+ * removed from Cloudinary. Only uploads: the seeded pieces' local files are never touched.
  */
 
 async function adminOrError(): Promise<FormState | null> {
@@ -50,16 +50,38 @@ function invalid(error: z.ZodError): FormState {
 }
 
 /** Deletes an upload the database no longer points at. A failure is logged, never fatal. */
-async function dropUpload(publicId: string | null | undefined): Promise<void> {
+async function dropUpload(
+  publicId: string | null | undefined,
+  kind: "image" | "video" = "image",
+): Promise<void> {
   if (!publicId) return;
   try {
-    await deleteImage(publicId);
+    await deleteUpload(publicId, kind);
   } catch (err) {
     console.error("Could not delete a replaced Cloudinary upload:", publicId, err);
   }
 }
 
+/** Gets a new clip ready to play. Without it the clip still works, only slower at first. */
+async function warmClip(publicId: string): Promise<void> {
+  try {
+    await prepareClip(publicId);
+  } catch (err) {
+    console.error("Could not prepare an uploaded clip:", publicId, err);
+  }
+}
+
 type ProductInput = z.infer<typeof UpdateProductSchema>;
+
+/** The extra photos as rows, numbered in the order the form sent them. */
+function photoRows(photos: ProductInput["photos"]) {
+  return photos.map((ph, i) => ({
+    position: i + 1,
+    alt: ph.alt,
+    imageId: "imageId" in ph ? ph.imageId : null,
+    file: "file" in ph ? ph.file : null,
+  }));
+}
 
 /** The editable columns, shared by create and update. */
 function productColumns(d: ProductInput) {
@@ -91,6 +113,14 @@ function productColumns(d: ProductInput) {
 
 /* ---------- products ---------- */
 
+/** A built-in file can stay on the piece that came with it, and go nowhere else. */
+function notItsOwn(): FormState {
+  return {
+    status: "error",
+    message: "A photo or the video is no longer on this piece. Reload the page and try again.",
+  };
+}
+
 export async function createProduct(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await adminOrError();
   if (denied) return denied;
@@ -98,6 +128,7 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
   const parsed = CreateProductSchema.safeParse(formValues(formData));
   if (!parsed.success) return invalid(parsed.error);
   const d = parsed.data;
+  if (d.photos.some((ph) => "file" in ph) || (d.video && "file" in d.video)) return notItsOwn();
 
   if (await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } })) {
     return {
@@ -124,6 +155,9 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
         baseLikes: 0,
         img: null,
         imageId: d.imageId,
+        videoId: d.video && "videoId" in d.video ? d.video.videoId : null,
+        videoAlt: d.video?.alt ?? null,
+        photos: { create: photoRows(d.photos) },
       },
     });
   } catch (err) {
@@ -132,6 +166,7 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
     }
     throw err;
   }
+  if (d.video && "videoId" in d.video) await warmClip(d.video.videoId);
 
   updateTag(PRODUCTS_TAG);
   redirect(`/admin/products?created=${d.slug}`);
@@ -147,16 +182,51 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
 
   const current = await db.product.findUnique({
     where: { slug: d.slug },
-    select: { id: true, imageId: true },
+    select: {
+      id: true,
+      imageId: true,
+      videoFile: true,
+      videoPoster: true,
+      videoId: true,
+      photos: { select: { file: true, imageId: true } },
+    },
   });
   if (!current) return { status: "error", message: "This piece no longer exists." };
 
+  const ownFiles = new Set(current.photos.map((ph) => ph.file));
+  if (d.photos.some((ph) => "file" in ph && !ownFiles.has(ph.file))) return notItsOwn();
+  if (d.video && "file" in d.video && d.video.file !== current.videoFile) return notItsOwn();
+
   const newPhoto = d.imageId && d.imageId !== current.imageId ? d.imageId : null;
-  await db.product.update({
-    where: { id: current.id },
-    data: { ...productColumns(d), ...(newPhoto ? { imageId: newPhoto, img: null } : {}) },
-  });
-  if (newPhoto) await dropUpload(current.imageId);
+  const videoId = d.video && "videoId" in d.video ? d.video.videoId : null;
+  const keepsFile = d.video !== null && "file" in d.video;
+
+  // The list is replaced as a whole, in one transaction with the piece: it is either
+  // the new list or the old one, never half of each.
+  await db.$transaction([
+    db.productPhoto.deleteMany({ where: { productId: current.id } }),
+    db.product.update({
+      where: { id: current.id },
+      data: {
+        ...productColumns(d),
+        ...(newPhoto ? { imageId: newPhoto, img: null } : {}),
+        videoId,
+        videoFile: keepsFile ? current.videoFile : null,
+        videoPoster: keepsFile ? current.videoPoster : null,
+        videoAlt: d.video?.alt ?? null,
+        photos: { create: photoRows(d.photos) },
+      },
+    }),
+  ]);
+
+  // Only now that the database has let go of them: the uploads this save replaced.
+  const kept = new Set(d.photos.flatMap((ph) => ("imageId" in ph ? [ph.imageId] : [])));
+  await Promise.all([
+    newPhoto ? dropUpload(current.imageId) : null,
+    ...current.photos.map((ph) => (ph.imageId && !kept.has(ph.imageId) ? dropUpload(ph.imageId) : null)),
+    current.videoId !== videoId ? dropUpload(current.videoId, "video") : null,
+    videoId && videoId !== current.videoId ? warmClip(videoId) : null,
+  ]);
 
   updateTag(PRODUCTS_TAG);
   refresh();
@@ -176,6 +246,7 @@ export async function deleteProduct(_prev: FormState, formData: FormData): Promi
     select: {
       id: true,
       imageId: true,
+      videoId: true,
       heroSlide: { select: { position: true } },
       photos: { select: { imageId: true } },
     },
@@ -197,7 +268,10 @@ export async function deleteProduct(_prev: FormState, formData: FormData): Promi
     }
     throw err;
   }
-  await Promise.all([product.imageId, ...product.photos.map((p) => p.imageId)].map(dropUpload));
+  await Promise.all([
+    ...[product.imageId, ...product.photos.map((p) => p.imageId)].map((id) => dropUpload(id)),
+    dropUpload(product.videoId, "video"),
+  ]);
 
   updateTag(PRODUCTS_TAG);
   redirect(`/admin/products?deleted=${slug}`);

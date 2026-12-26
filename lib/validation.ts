@@ -32,7 +32,18 @@ export const MergeLikesSchema = z.array(SlugSchema).max(200);
 /* ---------- admin ---------- */
 
 /** Where the admin's uploads go; the signing route refuses any other folder. */
-export const UPLOAD_FOLDERS = { products: "voxel/products", hero: "voxel/hero" } as const;
+export const UPLOAD_FOLDERS = {
+  products: "voxel/products",
+  hero: "voxel/hero",
+  gallery: "voxel/gallery",
+  videos: "voxel/videos",
+} as const;
+
+/** Extra photos on one product page, after the main one. */
+export const MAX_GALLERY_PHOTOS = 8;
+
+/** The shortest description an extra photo or a clip may have. */
+export const MIN_MEDIA_ALT = 5;
 
 const CATEGORY_IDS = [
   "figures",
@@ -101,6 +112,71 @@ function boxInOrder(b: BoxFields, ctx: z.RefinementCtx) {
   }
 }
 
+/** A hidden input that carries JSON. Anything unreadable fails the schema, never the server. */
+const jsonField = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => {
+    if (typeof v !== "string") return undefined;
+    try {
+      return JSON.parse(v);
+    } catch {
+      return undefined;
+    }
+  }, schema);
+
+/** A file that ships with the site, by basename: only ever kept, never newly added. */
+const localFile = z.string().regex(/^[\w-]{1,80}$/);
+
+/** The first problem with a description, worded for the item it belongs to. */
+const altProblem = (alt: string) =>
+  alt.length < MIN_MEDIA_ALT
+    ? `add a description of at least ${MIN_MEDIA_ALT} characters`
+    : alt.length > 200
+      ? "keep the description under 200 characters"
+      : null;
+
+/**
+ * The extra photos, in order. Each names what it points at (an upload, or a file the
+ * piece came with) rather than a row id: a save rewrites the rows, so ids from before
+ * it would be stale on the next one. A missing list is an error, not an empty list,
+ * or a malformed request would delete every photo.
+ */
+const galleryField = jsonField(
+  z
+    .array(
+      z.union([
+        z.strictObject({ imageId: publicIdIn(UPLOAD_FOLDERS.gallery), alt: z.string().trim() }),
+        z.strictObject({ file: localFile, alt: z.string().trim() }),
+      ], { error: "One of the photos can't be used. Remove it and upload it again" }),
+      { error: "The photos did not arrive. Reload the page and try again" },
+    )
+    .max(MAX_GALLERY_PHOTOS, `At most ${MAX_GALLERY_PHOTOS} extra photos`)
+    .superRefine((photos, ctx) => {
+      photos.forEach((ph, i) => {
+        const problem = altProblem(ph.alt);
+        if (problem) ctx.addIssue({ code: "custom", message: `Photo ${i + 1}: ${problem}` });
+      });
+      const seen = new Set(photos.map((ph) => ("imageId" in ph ? `id:${ph.imageId}` : `file:${ph.file}`)));
+      if (seen.size !== photos.length) ctx.addIssue({ code: "custom", message: "The same photo is in the list twice" });
+    }),
+);
+
+/** The clip: an upload, a file the piece came with, or null for none. */
+const videoField = jsonField(
+  z
+    .union(
+      [
+        z.strictObject({ videoId: publicIdIn(UPLOAD_FOLDERS.videos), alt: z.string().trim() }),
+        z.strictObject({ file: localFile, alt: z.string().trim() }),
+        z.null(),
+      ],
+      { error: "The video did not arrive. Reload the page and try again" },
+    )
+    .superRefine((video, ctx) => {
+      const problem = video && altProblem(video.alt);
+      if (problem) ctx.addIssue({ code: "custom", message: `Video: ${problem}` });
+    }),
+);
+
 /** Every Product column the admin edits, as the product form names its inputs. */
 const productFields = {
   slug: SlugSchema,
@@ -123,6 +199,8 @@ const productFields = {
   used: text(1, 60),
   finish: text(1, 80),
   lead: text(1, 40),
+  photos: galleryField,
+  video: videoField,
 };
 
 /** A new piece: its photo is required. */

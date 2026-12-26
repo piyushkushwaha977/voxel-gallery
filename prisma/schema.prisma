@@ -103,10 +103,15 @@ model Product {
   used        String
   finish      String
   lead        String
-  /// At most one clip, from public/video.
+  /// At most one clip: a file in public/video (`<videoFile>.mp4`, with an optional
+  /// still, `<videoPoster>.webp`) or a Cloudinary upload, never both (a CHECK). An
+  /// upload's still is its first frame.
   videoFile   String?
+  videoId     String?
   videoAlt    String?
   videoPoster String?
+  /// Off the shop, but kept in the admin panel with its likes. Never a hero piece.
+  hidden      Boolean  @default(false)
   /// Shelf order, the "Featured" sort. Starts at 1.
   position    Int
   createdAt   DateTime @default(now())

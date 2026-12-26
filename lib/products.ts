@@ -16,13 +16,13 @@ export type SquareImage = { w560: string; w896: string };
 /** An extra photo for the product page, after the main one. */
 export type ProductPhoto = SquareImage & { alt: string };
 
+/** The product page's clip, as ready-made URLs (lib/images.ts builds them). */
 export type ProductVideo = {
-  /** Basename in /public/video. */
-  file: string;
+  src: string;
   /** Describes the clip, for the player's accessible name. */
   alt: string;
-  /** Optional still in /public/video, `<poster>.webp`; without one the clip's first frame shows. */
-  poster?: string;
+  /** The still shown before it plays; without one the clip's first frame shows. */
+  poster: string | null;
 };
 
 /** The same strings as the database's Category enum. */

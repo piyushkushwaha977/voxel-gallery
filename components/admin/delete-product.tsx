@@ -65,14 +65,14 @@ export function DeleteProduct({
               <DialogTitle className="font-display text-title">Delete {title}?</DialogTitle>
               <DialogDescription className="text-ui text-ink-2">
                 It leaves the shop, its likes are removed from every wishlist, and its
-                uploaded photos are deleted from Cloudinary. This can&apos;t be undone.
+                uploaded photos and video are deleted from Cloudinary. This can&apos;t be undone.
               </DialogDescription>
             </DialogHeader>
             <form action={run} className="grid gap-4">
               <input type="hidden" name="slug" value={slug} />
               <DialogFooter className="gap-3">
                 <DialogClose asChild>
-                  <button type="button" className={btn({ variant: "ghost", size: "sm" })}>
+                  <button type="button" className={cn(btn({ variant: "ghost", size: "sm" }))}>
                     Keep it
                   </button>
                 </DialogClose>

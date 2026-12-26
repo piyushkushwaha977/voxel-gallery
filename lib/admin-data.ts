@@ -53,7 +53,10 @@ export async function getAdminProduct(slug: string) {
   await adminOnly();
   return db.product.findUnique({
     where: { slug },
-    include: { heroSlide: { select: { position: true } } },
+    include: {
+      heroSlide: { select: { position: true } },
+      photos: { orderBy: { position: "asc" }, select: { file: true, imageId: true, alt: true } },
+    },
   });
 }
 

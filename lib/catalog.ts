@@ -156,7 +156,7 @@ export type Gallery = {
 
 /**
  * Media for the detail page: the main photo, then the extra photos, plus at most one
- * clip. Photo URLs arrive ready-made (lib/images.ts), local file or Cloudinary alike.
+ * clip. Every URL arrives ready-made (lib/images.ts), local file or Cloudinary alike.
  */
 export function getGallery(product: Product): Gallery {
   const main: GalleryImage = {
@@ -182,8 +182,8 @@ export function getGallery(product: Product): Gallery {
   const video: GalleryVideo | null = product.video
     ? {
         kind: "video",
-        src: `/video/${product.video.file}.mp4`,
-        poster: product.video.poster ? `/video/${product.video.poster}.webp` : null,
+        src: product.video.src,
+        poster: product.video.poster,
         alt: product.video.alt,
       }
     : null;

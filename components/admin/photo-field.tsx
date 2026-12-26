@@ -1,24 +1,22 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { CldUploadWidget } from "next-cloudinary";
+import { useState } from "react";
 import type { Box } from "@/lib/products";
 import { squareImage, wideImage } from "@/lib/images";
 import { UPLOAD_FOLDERS } from "@/lib/validation";
 import { BoxEditor } from "./box-editor";
+import { UploadButton } from "./upload-button";
 import { ERROR, HINT, INPUT, LABEL } from "./styles";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/icons";
 
 /*
  * A photo with everything that belongs to it: the upload, where the piece sits in it
  * (the box) and the backdrop sampled from its edge. Used by the product form (square)
  * and by each hero slide (wide, 4:3).
  *
- * The upload goes straight from the browser to Cloudinary, signed by
- * /api/sign-cloudinary-params (admins only). Nothing is cropped in the widget: the
- * shop crops on delivery (c_fill, g_auto), and the preview here is that same crop.
+ * The upload itself is UploadButton's. Nothing is cropped on the way in: the shop crops
+ * on delivery (c_fill, g_auto), and the preview here is that same crop.
  *
  * It submits hidden inputs: imageId (empty = keep the photo there is), bg and
  * boxTop/boxBottom/boxLeft/boxRight.
@@ -29,13 +27,13 @@ const SHAPES = {
     folder: UPLOAD_FOLDERS.products,
     minWidth: 896,
     preview: (img: string | null, id: string | null) => squareImage(img, id).w896,
-    hint: "JPG, PNG or WebP, at least 896px wide. It is cropped square on the shop.",
+    hint: "JPG, PNG or WebP, at least 896px wide, up to 10 MB. It is cropped square on the shop.",
   },
   wide: {
     folder: UPLOAD_FOLDERS.hero,
     minWidth: 1200,
     preview: (img: string | null, id: string | null) => wideImage(img, id).w1200,
-    hint: "JPG, PNG or WebP, at least 1200px wide. It is cropped to 4:3 on the hero.",
+    hint: "JPG, PNG or WebP, at least 1200px wide, up to 10 MB. It is cropped to 4:3 on the hero.",
   },
 } as const;
 
@@ -126,40 +124,17 @@ export function PhotoField({
       {errors?.box ? <p className={ERROR}>{errors.box}</p> : null}
 
       <div className="grid gap-2">
-        {/* The widget calls Math.random() while rendering, which Cache Components
-            refuses in a prerender (the new-piece page is otherwise static), so it
-            renders per request behind this boundary. */}
-        <Suspense fallback={<UploadButton label={hasPhoto ? "Replace the photo" : "Upload a photo"} disabled />}>
-        <CldUploadWidget
-          signatureEndpoint="/api/sign-cloudinary-params"
-          options={{
-            sources: ["local", "url"],
-            multiple: false,
-            maxFiles: 1,
-            folder: conf.folder,
-            clientAllowedFormats: ["jpg", "jpeg", "png", "webp"],
-            maxImageFileSize: 15_000_000,
-            minImageWidth: conf.minWidth,
+        <UploadButton
+          kind="image"
+          label={hasPhoto ? "Replace the photo" : "Upload a photo"}
+          folder={conf.folder}
+          minWidth={conf.minWidth}
+          onUploaded={(publicId) => {
+            setUploaded(publicId);
+            // the backdrop has to match the new photo's edge, so offer it at once
+            void takeFromPhoto(conf.preview(null, publicId));
           }}
-          onSuccess={(result, { widget }) => {
-            const info = result.info;
-            if (typeof info === "object" && info && typeof info.public_id === "string") {
-              setUploaded(info.public_id);
-              // the backdrop has to match the new photo's edge, so offer it at once
-              void takeFromPhoto(conf.preview(null, info.public_id));
-            }
-            widget.close();
-          }}
-        >
-          {({ open, isLoading }) => (
-            <UploadButton
-              label={hasPhoto ? "Replace the photo" : "Upload a photo"}
-              disabled={isLoading}
-              onClick={() => open()}
-            />
-          )}
-        </CldUploadWidget>
-        </Suspense>
+        />
         <p className={HINT}>
           {uploaded ? "New photo uploaded. It goes live when you save." : conf.hint}
         </p>
@@ -190,7 +165,7 @@ export function PhotoField({
           />
           <button
             type="button"
-            className={btn({ variant: "ghost", size: "sm" })}
+            className={cn(btn({ variant: "ghost", size: "sm" }))}
             disabled={!src}
             onClick={() => void takeFromPhoto()}
           >
@@ -205,27 +180,5 @@ export function PhotoField({
         {errors?.bg ? <p className={ERROR}>{errors.bg}</p> : null}
       </div>
     </div>
-  );
-}
-
-function UploadButton({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={cn(btn({ variant: "ghost", size: "sm" }), "justify-self-start")}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon name="i-arrow" className="-rotate-90" />
-      {label}
-    </button>
   );
 }

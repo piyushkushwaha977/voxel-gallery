@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import { createProduct, updateProduct } from "@/app/admin/actions";
 import { fieldError, IDLE, type FormState } from "@/lib/admin-form";
 import { CATS, TAGS, type Box, type CategoryId, type TagId } from "@/lib/products";
+import { MediaField, type PhotoValue, type VideoValue } from "./media-field";
 import { PhotoField } from "./photo-field";
 import { FormStatus } from "./form-status";
 import {
@@ -43,6 +44,8 @@ export type ProductFormValues = {
   used: string;
   finish: string;
   lead: string;
+  photos: PhotoValue[];
+  video: VideoValue | null;
 };
 
 /** A new piece's starting values: a dark vitrine and a generous centred box. */
@@ -69,6 +72,8 @@ export const NEW_PRODUCT: ProductFormValues = {
   used: "",
   finish: "",
   lead: "",
+  photos: [],
+  video: null,
 };
 
 /** "Fire-Breath Dragon Lamp" → "fire-breath-dragon-lamp". */
@@ -158,9 +163,9 @@ export function ProductForm({
         const data = new FormData(e.currentTarget);
         startTransition(() => run(data));
       }}
-      className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8"
+      className="grid items-start gap-6 wide:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] wide:gap-8"
     >
-      <section className={cn(PANEL, "lg:sticky lg:top-24")} aria-labelledby="photo-title">
+      <section className={cn(PANEL, "wide:sticky wide:top-8")} aria-labelledby="photo-title">
         <h2 className="font-display text-title" id="photo-title">
           Photo
         </h2>
@@ -280,6 +285,20 @@ export function ProductForm({
           <Field name="alt" label="Photo description, for screen readers" state={state} hint="What the photo shows, not the product's name.">
             <input type="text" {...bind("alt", state)} defaultValue={initial.alt} maxLength={200} className={INPUT} />
           </Field>
+        </section>
+
+        <section className={PANEL} aria-labelledby="media-title">
+          <div className="grid gap-2">
+            <h2 className="font-display text-title" id="media-title">
+              More photos and video
+            </h2>
+            <p className={HINT}>Shown on the product&apos;s own page. Changes go live when you save.</p>
+          </div>
+          <MediaField
+            photos={initial.photos}
+            video={initial.video}
+            errors={{ photos: fieldError(state, "photos"), video: fieldError(state, "video") }}
+          />
         </section>
 
         <section className={PANEL} aria-labelledby="specs-title">

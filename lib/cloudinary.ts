@@ -1,6 +1,7 @@
 import "server-only";
 import { v2 as cloudinary } from "cloudinary";
 import { requireEnv } from "@/lib/env";
+import { CLIP_TRANSFORMATION } from "@/lib/images";
 
 let configured = false;
 
@@ -27,15 +28,29 @@ export function getCloudinary() {
 
 /**
  * Deletes one upload by public id and purges its CDN copies. An asset that is
- * already gone counts as done. Only ever called for an `imageId` the admin replaced
- * or deleted: the seeded pieces' local files under public/img are never touched.
+ * already gone counts as done. Only ever called for an upload the admin replaced or
+ * deleted: the seeded pieces' local files under public are never touched. Cloudinary
+ * keeps images and videos apart, so the kind has to be said.
  */
-export async function deleteImage(publicId: string): Promise<void> {
+export async function deleteUpload(publicId: string, kind: "image" | "video"): Promise<void> {
   const res = (await getCloudinary().uploader.destroy(publicId, {
-    resource_type: "image",
+    resource_type: kind,
     invalidate: true,
   })) as { result?: string };
   if (res.result !== "ok" && res.result !== "not found") {
     throw new Error(`Cloudinary did not delete ${publicId}: ${res.result ?? "no result"}`);
   }
+}
+
+/**
+ * Has Cloudinary make the version of a clip the shop plays (CLIP_TRANSFORMATION) now,
+ * in the background, so the first visitor does not wait for the conversion.
+ */
+export async function prepareClip(publicId: string): Promise<void> {
+  await getCloudinary().uploader.explicit(publicId, {
+    type: "upload",
+    resource_type: "video",
+    eager: [{ raw_transformation: CLIP_TRANSFORMATION, format: "mp4" }],
+    eager_async: true,
+  });
 }
