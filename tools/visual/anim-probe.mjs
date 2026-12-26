@@ -71,20 +71,7 @@ const scan = await page.evaluate(() => {
 });
 check("card hover sheen (animate-scan)", scan.found && scan.anims.includes("scan"), JSON.stringify(scan.anims));
 
-// 5. like button pop
-const like = page.locator("article button[aria-pressed]").first();
-if (await like.count()) {
-  await like.click();
-  await page.waitForTimeout(120);
-  const pop = await page.evaluate(() => {
-    const b = document.querySelector("article button[aria-pressed]");
-    return b ? b.getAnimations({ subtree: true }).map((a) => a.animationName) : [];
-  });
-  check("like pop (animate-pop)", pop.includes("pop"), JSON.stringify(pop));
-  await like.click();
-}
-
-// 6. product sheet entrance
+// 5. product sheet entrance
 try {
   await card.getByRole("heading").getByRole("button").first().click({ timeout: 5000 });
   await page.locator('[role="dialog"]').waitFor({ timeout: 5000 });
@@ -104,7 +91,7 @@ try {
   check("sheet entrance", false, e.message.split("\n")[0]);
 }
 
-// 7. FAQ expand height transition
+// 6. FAQ expand height transition
 try {
   const s = page.locator("details summary").nth(1);
   await s.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -117,6 +104,16 @@ try {
   check("FAQ expand transition", faq > 0, `${faq} running`);
 } catch (e) {
   check("FAQ expand transition", false, e.message.split("\n")[0]);
+}
+
+// 7. the heart, signed out: it leads to the login page. (Its pop animation needs an
+// account, which this harness does not have.) Last on this page, because it leaves it.
+try {
+  await page.locator("article button[aria-pressed]").first().click({ timeout: 5000 });
+  await page.waitForURL((url) => url.pathname === "/login", { timeout: 10000 });
+  check("signed-out heart leads to login", true, new URL(page.url()).pathname);
+} catch (e) {
+  check("signed-out heart leads to login", false, e.message.split("\n")[0]);
 }
 
 // 8. reduced motion really does suppress the hero entrance
