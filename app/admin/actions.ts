@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AuthError, requireAdmin } from "@/lib/auth";
 import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
 import { deleteUpload, prepareClip } from "@/lib/cloudinary";
+import { VISIBILITY_TAG } from "@/lib/likes";
 import { SETTINGS_TAG } from "@/lib/settings-data";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
@@ -16,6 +17,7 @@ import {
   CreateProductSchema,
   DeleteProductSchema,
   HeroPhotoSchema,
+  MoveProductSchema,
   SetRoleSchema,
   SettingsSchema,
   UpdateProductSchema,
@@ -108,6 +110,7 @@ function productColumns(d: ProductInput) {
     used: d.used,
     finish: d.finish,
     lead: d.lead,
+    hidden: d.hidden,
   };
 }
 
@@ -188,10 +191,18 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
       videoFile: true,
       videoPoster: true,
       videoId: true,
+      hidden: true,
+      heroSlide: { select: { position: true } },
       photos: { select: { file: true, imageId: true } },
     },
   });
   if (!current) return { status: "error", message: "This piece no longer exists." };
+  if (d.hidden && current.heroSlide) {
+    return {
+      status: "error",
+      message: `This piece is hero slide ${current.heroSlide.position}. The hero's six pieces can't be hidden.`,
+    };
+  }
 
   const ownFiles = new Set(current.photos.map((ph) => ph.file));
   if (d.photos.some((ph) => "file" in ph && !ownFiles.has(ph.file))) return notItsOwn();
@@ -229,8 +240,14 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
   ]);
 
   updateTag(PRODUCTS_TAG);
+  if (d.hidden !== current.hidden) updateTag(VISIBILITY_TAG);
   refresh();
-  return { status: "saved", message: "Saved. Every page shows it on its next view." };
+  return {
+    status: "saved",
+    message: d.hidden
+      ? "Saved. It is hidden from the shop."
+      : "Saved. Every page shows it on its next view.",
+  };
 }
 
 export async function deleteProduct(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -275,6 +292,43 @@ export async function deleteProduct(_prev: FormState, formData: FormData): Promi
 
   updateTag(PRODUCTS_TAG);
   redirect(`/admin/products?deleted=${slug}`);
+}
+
+/**
+ * Moves a piece one place along the shelf, the order the home page and Explore show.
+ * The whole shelf is numbered 1, 2, 3… again as it goes, which closes the gaps that
+ * deleted pieces leave; only the rows whose number changes are written.
+ */
+export async function moveProduct(input: unknown): Promise<FormState> {
+  const denied = await adminOrError();
+  if (denied) return denied;
+
+  const parsed = MoveProductSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", message: "No such piece." };
+  const { slug, direction } = parsed.data;
+
+  const shelf = await db.product.findMany({
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    select: { id: true, slug: true, title: true, position: true },
+  });
+  const from = shelf.findIndex((p) => p.slug === slug);
+  if (from === -1) return { status: "error", message: "This piece no longer exists." };
+  const to = direction === "up" ? from - 1 : from + 1;
+  if (to < 0 || to >= shelf.length) return { status: "saved", message: "It is already at the end." };
+
+  const { title } = shelf[from];
+  [shelf[from], shelf[to]] = [shelf[to], shelf[from]];
+  await db.$transaction(
+    shelf.flatMap((p, i) =>
+      p.position === i + 1
+        ? []
+        : [db.product.update({ where: { id: p.id }, data: { position: i + 1 } })],
+    ),
+  );
+
+  updateTag(PRODUCTS_TAG);
+  refresh();
+  return { status: "saved", message: `${title} is now number ${to + 1} on the shelf.` };
 }
 
 /* ---------- the hero ---------- */

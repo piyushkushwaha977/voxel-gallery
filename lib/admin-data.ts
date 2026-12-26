@@ -43,6 +43,7 @@ export async function listAdminProducts() {
       imageId: true,
       bg: true,
       baseLikes: true,
+      hidden: true,
       heroSlide: { select: { position: true } },
       _count: { select: { likes: true } },
     },

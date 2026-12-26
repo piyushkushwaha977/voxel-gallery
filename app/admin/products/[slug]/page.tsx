@@ -62,6 +62,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
             alt: product.videoAlt ?? "",
           }
         : null,
+    hidden: product.hidden,
   };
 
   return (
@@ -72,22 +73,26 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
         lede={
           product.heroSlide
             ? `On the shelf, and hero slide ${product.heroSlide.position}. The slide's own photo is changed on the Hero page.`
-            : "On the shelf, explore and search."
+            : product.hidden
+              ? "Hidden from the shop. Turn on “Show in the shop” below to bring it back."
+              : "On the shelf, explore and search."
         }
         action={
           <div className="flex flex-wrap gap-3">
             <Link href="/admin/products" className={cn(btn({ variant: "ghost", size: "sm" }))}>
               All pieces
             </Link>
-            <Link href={productHref({ id: product.slug })} className={cn(btn({ variant: "ghost", size: "sm" }))}>
-              See it in the shop
-              <Icon name="i-arrow" />
-            </Link>
+            {product.hidden ? null : (
+              <Link href={productHref({ id: product.slug })} className={cn(btn({ variant: "ghost", size: "sm" }))}>
+                See it in the shop
+                <Icon name="i-arrow" />
+              </Link>
+            )}
           </div>
         }
       />
       {/* not keyed by the row: a save keeps the form, and its "Saved" line, mounted */}
-      <ProductForm mode="edit" initial={initial} />
+      <ProductForm mode="edit" initial={initial} heroPosition={product.heroSlide?.position ?? null} />
       <DeleteProduct
         slug={product.slug}
         title={product.title}

@@ -68,12 +68,16 @@ function toProduct(row: ProductRow): Product {
   };
 }
 
-/** Every product, in shelf order. */
+/**
+ * Every product the shop shows, in shelf order. A hidden one is left out here, and so
+ * everywhere: the shelf, explore, search, wishlists and its own page all read this.
+ */
 export async function getAllProducts(): Promise<Product[]> {
   "use cache";
   cacheTag(PRODUCTS_TAG);
   cacheLife("max");
   const rows = await db.product.findMany({
+    where: { hidden: false },
     orderBy: { position: "asc" },
     include: productInclude,
   });

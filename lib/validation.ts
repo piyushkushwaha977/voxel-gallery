@@ -201,6 +201,8 @@ const productFields = {
   lead: text(1, 40),
   photos: galleryField,
   video: videoField,
+  // said out loud either way: a missing checkbox would read as an instruction
+  hidden: z.enum(["true", "false"]).transform((v) => v === "true"),
 };
 
 /** A new piece: its photo is required. */
@@ -214,6 +216,9 @@ export const UpdateProductSchema = z
   .superRefine(boxInOrder);
 
 export const DeleteProductSchema = z.object({ slug: SlugSchema });
+
+/** One step along the shelf. */
+export const MoveProductSchema = z.object({ slug: SlugSchema, direction: z.enum(["up", "down"]) });
 
 /** A hero slide's photo, box and backdrop: the only things about a slide that change. */
 export const HeroPhotoSchema = z

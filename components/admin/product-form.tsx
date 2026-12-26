@@ -46,6 +46,7 @@ export type ProductFormValues = {
   lead: string;
   photos: PhotoValue[];
   video: VideoValue | null;
+  hidden: boolean;
 };
 
 /** A new piece's starting values: a dark vitrine and a generous centred box. */
@@ -74,6 +75,7 @@ export const NEW_PRODUCT: ProductFormValues = {
   lead: "",
   photos: [],
   video: null,
+  hidden: false,
 };
 
 /** "Fire-Breath Dragon Lamp" → "fire-breath-dragon-lamp". */
@@ -144,9 +146,12 @@ function bind(name: string, state: FormState) {
 export function ProductForm({
   mode,
   initial,
+  heroPosition = null,
 }: {
   mode: "create" | "edit";
   initial: ProductFormValues;
+  /** Its place on the hero, if it has one: such a piece cannot be hidden. */
+  heroPosition?: number | null;
 }) {
   const [state, run, pending] = useActionState(
     mode === "create" ? createProduct : updateProduct,
@@ -154,6 +159,7 @@ export function ProductForm({
   );
   const [slug, setSlug] = useState(initial.slug);
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
+  const [hidden, setHidden] = useState(initial.hidden);
 
   return (
     <form
@@ -333,9 +339,35 @@ export function ProductForm({
           </div>
         </section>
 
+        <section className={cn(PANEL, "gap-2")} aria-labelledby="visible-title">
+          <h2 className="font-display text-title" id="visible-title">
+            Visibility
+          </h2>
+          <input type="hidden" name="hidden" value={String(hidden)} />
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui has-disabled:cursor-not-allowed has-disabled:text-ink-3">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!hidden}
+              disabled={heroPosition !== null}
+              aria-describedby="visible-hint"
+              onChange={(e) => setHidden(!e.currentTarget.checked)}
+              className="size-5 cursor-[inherit] accent-mat"
+            />
+            Show in the shop
+          </label>
+          <p className={HINT} id="visible-hint">
+            {heroPosition !== null
+              ? `This piece is hero slide ${heroPosition}, so it always shows.`
+              : hidden
+                ? "Hidden: customers can't find it anywhere, not even by its address. Its likes are kept."
+                : "Customers see it on the shelf, in Explore and in search."}
+          </p>
+        </section>
+
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className={btn()} disabled={pending}>
-            {pending ? "Saving…" : mode === "create" ? "Add to the shelf" : "Save changes"}
+            {pending ? "Saving…" : mode === "edit" ? "Save changes" : hidden ? "Add it, hidden" : "Add to the shelf"}
           </button>
           <FormStatus state={state} />
         </div>

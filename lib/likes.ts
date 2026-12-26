@@ -15,12 +15,20 @@ import { createUserFromClerk } from "@/lib/users";
 export const LIKE_COUNTS_TAG = "like-counts";
 export const likesTagFor = (clerkId: string) => `likes:${clerkId}`;
 
+/**
+ * On every read below: they all leave hidden pieces out, so that a piece's address is
+ * not given away while it is off the shop. Hiding or showing one expires this tag. The
+ * likes themselves stay in the table and come back with the piece.
+ */
+export const VISIBILITY_TAG = "product-visibility";
+
 /** Real likes per product slug, on top of each product's published sample count. */
 export async function getLikeCounts(): Promise<Record<string, number>> {
   "use cache";
-  cacheTag(LIKE_COUNTS_TAG);
+  cacheTag(LIKE_COUNTS_TAG, VISIBILITY_TAG);
   cacheLife("hours");
   const rows = await db.product.findMany({
+    where: { hidden: false },
     select: { slug: true, _count: { select: { likes: true } } },
   });
   return Object.fromEntries(
@@ -35,10 +43,10 @@ export async function getLikeCounts(): Promise<Record<string, number>> {
  */
 async function likedSlugsFor(clerkId: string): Promise<string[]> {
   "use cache";
-  cacheTag(likesTagFor(clerkId));
+  cacheTag(likesTagFor(clerkId), VISIBILITY_TAG);
   cacheLife("hours");
   const rows = await db.like.findMany({
-    where: { user: { clerkId } },
+    where: { user: { clerkId }, product: { hidden: false } },
     orderBy: { createdAt: "desc" },
     select: { product: { select: { slug: true } } },
   });
@@ -57,7 +65,7 @@ function isPrismaError(err: unknown, code: string): boolean {
 
 /**
  * Saves (`liked`) or removes one like. Idempotent, so a double click or a retry
- * lands in the same state. Returns false when there is no such product.
+ * lands in the same state. Returns false when there is no such product, or it is hidden.
  *
  * The like connects to the user row by Clerk id. If that row is missing, because the
  * user signed up moments ago and Clerk's webhook has not arrived yet, the user is
@@ -71,7 +79,7 @@ export async function setLike(clerkId: string, slug: string, liked: boolean): Pr
 
   const create = () =>
     db.like.create({
-      data: { user: { connect: { clerkId } }, product: { connect: { slug } } },
+      data: { user: { connect: { clerkId } }, product: { connect: { slug, hidden: false } } },
     });
   try {
     await create();
@@ -81,7 +89,10 @@ export async function setLike(clerkId: string, slug: string, liked: boolean): Pr
     if (!isPrismaError(err, "P2025")) throw err; // P2025: a record to connect is missing
   }
 
-  const product = await db.product.findUnique({ where: { slug }, select: { id: true } });
+  const product = await db.product.findUnique({
+    where: { slug, hidden: false },
+    select: { id: true },
+  });
   if (!product) return false;
   await createUserFromClerk(clerkId);
   try {
@@ -96,7 +107,7 @@ export async function setLike(clerkId: string, slug: string, liked: boolean): Pr
 export async function addLikes(clerkId: string, slugs: string[]): Promise<void> {
   if (!slugs.length) return;
   const products = await db.product.findMany({
-    where: { slug: { in: slugs } },
+    where: { slug: { in: slugs }, hidden: false },
     select: { id: true },
   });
   if (!products.length) return;
