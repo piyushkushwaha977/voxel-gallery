@@ -13,6 +13,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "webhooks:tunnel": "ngrok http 3000 --traffic-policy-file tools/ngrok/clerk-webhook.yml",
     "visual:shots": "node tools/visual/shoot.mjs",
     "visual:diff": "node tools/visual/diff.mjs",
     "visual:slicer": "node tools/visual/slicer-probe.mjs",

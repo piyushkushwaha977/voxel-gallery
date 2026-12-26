@@ -1,0 +1,11 @@
+# Traffic policy for `npm run webhooks:tunnel`: ngrok applies it before anything reaches
+# this machine. Only Clerk's deliveries (POST /api/webhooks/clerk) get through; every
+# other path and method is a 404, so the tunnel never publishes the dev site or /admin.
+# The signature itself is checked by the route (app/api/webhooks/clerk/route.ts).
+on_http_request:
+  - expressions:
+      - "req.method != 'POST' || req.url.path != '/api/webhooks/clerk'"
+    actions:
+      - type: deny
+        config:
+          status_code: 404
