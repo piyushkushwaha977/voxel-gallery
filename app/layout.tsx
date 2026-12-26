@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Martian_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -8,32 +7,23 @@ import { Toaster } from "@/components/ui/sonner";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { ContactProvider } from "@/components/contact-provider";
 import { getAllProducts } from "@/lib/catalog-data";
+import { fontVariables } from "@/lib/fonts";
 import { getWhatsappNumber } from "@/lib/settings-data";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
-/*
- * Both faces are loaded with their width axis, not just weight: the design sets them
- * apart by width (display 106%, mono 87.5%), which the font-* utilities apply through
- * font-variation-settings. See the faces block in globals.css.
+/**
+ * What every page starts from. `openGraph` and `twitter` are for shared links: each page
+ * fills in its own title and description, and the picture is app/opengraph-image.jpg
+ * unless a page names another (a product shows its photo).
  */
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const martianMono = Martian_Mono({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-martian-mono",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Voxel-Studio",
   description:
     "3D-printed action figures, miniatures, frames, lamps and desk pieces, finished by hand.",
+  openGraph: { siteName: "Voxel", type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -61,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${archivo.variable} ${martianMono.variable}`}
+      className={fontVariables}
     >
       <body>
         {/* Clerk's shadcn theme reads --card, --primary, --ring and the rest, which

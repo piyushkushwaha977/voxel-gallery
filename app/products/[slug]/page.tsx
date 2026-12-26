@@ -52,6 +52,14 @@ export async function generateMetadata({
   return {
     title: `${product.title} · Voxel`,
     description: product.blurb,
+    alternates: { canonical: productHref(product) },
+    // Naming openGraph replaces the root layout's, so its shared fields are said again.
+    openGraph: {
+      siteName: "Voxel",
+      type: "website",
+      locale: "en_IN",
+      images: [{ url: product.preview, width: 1200, height: 630, alt: product.alt }],
+    },
   };
 }
 

@@ -63,6 +63,8 @@ export type Product = {
   alt: string;
   /** The main photo, square. */
   image: SquareImage;
+  /** The 1200 x 630 JPEG a shared link shows. */
+  preview: string;
   /** Extra photos for the product page, after the main one. */
   photos: ProductPhoto[];
   /** At most one clip for the product page. */

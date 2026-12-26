@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Notice } from "@/components/layout/notice";
 import { PageShell } from "@/components/layout/page-shell";
 import { btn } from "@/lib/button";
 
@@ -6,17 +7,18 @@ import { btn } from "@/lib/button";
 export default function ProductNotFound() {
   return (
     <PageShell>
-      <section className="wrap grid justify-items-start gap-5 py-section">
-        <p className="font-mono text-micro font-medium text-brass uppercase">404</p>
-        <h1 className="font-display text-h2 text-balance">That piece isn&apos;t on the shelf.</h1>
-        <p className="max-w-measure text-ink-2">
-          It may have been renamed or taken down. Everything that is still available is on
-          the explore page.
-        </p>
-        <Link href="/explore" className={btn()}>
-          Explore every piece
-        </Link>
-      </section>
+      <Notice
+        eyebrow="404"
+        title="That piece isn't on the shelf."
+        actions={
+          <Link href="/explore" className={btn()}>
+            Explore every piece
+          </Link>
+        }
+      >
+        It may have been renamed or taken down. Everything that is still available is on the
+        explore page.
+      </Notice>
     </PageShell>
   );
 }

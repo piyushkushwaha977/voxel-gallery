@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Explore every piece · Voxel",
   description:
     "Every 3D-printed piece Voxel has made: action figures, miniatures, frames, lamps, keychains and desk pieces. Filter by category and style.",
+  // one address for search engines, whatever filters are in the URL
+  alternates: { canonical: "/explore" },
 };
 
 /**

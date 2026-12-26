@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ProductSheetProvider } from "@/components/product-sheet-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -10,6 +11,8 @@ import { HowItWorks } from "@/components/sections/how-it-works";
 import { Faq } from "@/components/sections/faq";
 import { Closing } from "@/components/sections/closing";
 import { getHeroPieces } from "@/lib/catalog-data";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   // The hero's colours also run through the spool strip and the steps. Cached

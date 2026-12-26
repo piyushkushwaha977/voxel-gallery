@@ -28,6 +28,18 @@ export function galleryImage(file: string | null, imageId: string | null): Squar
 }
 
 /**
+ * The picture a shared link shows (WhatsApp, Instagram): the main photo, centred on its
+ * own backdrop at 1200 x 630. A JPEG on purpose: link previews are the one place where
+ * WebP is not safe to assume. Built-in photos have a ready-made file (`npm run og`).
+ */
+export function previewImage(img: string | null, imageId: string | null, bg: string): string {
+  if (!imageId) return `/img/${img}-og.jpg`;
+  const base = `https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`;
+  const pad = `c_pad,w_1200,h_630,b_rgb:${bg.slice(1).toLowerCase()}`;
+  return `${base}/c_fill,g_auto,w_630,h_630/${pad}/f_jpg,q_auto/${imageId}`;
+}
+
+/**
  * The one version of an uploaded clip the shop plays: at most 1280px wide, H.264 (every
  * browser plays it), quality picked by Cloudinary. lib/cloudinary.ts has it made when
  * an admin saves, and Cloudinary matches a ready-made version by this exact string, so

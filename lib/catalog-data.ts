@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { galleryImage, squareImage, videoClip, wideImage } from "@/lib/images";
+import { galleryImage, previewImage, squareImage, videoClip, wideImage } from "@/lib/images";
 import {
   categoryCounts,
   filterProducts,
@@ -51,6 +51,7 @@ function toProduct(row: ProductRow): Product {
     desc: row.description,
     alt: row.alt,
     image: squareImage(row.img, row.imageId),
+    preview: previewImage(row.img, row.imageId, row.bg),
     photos: row.photos.map((ph) => ({ ...galleryImage(ph.file, ph.imageId), alt: ph.alt })),
     video: clip ? { ...clip, alt: row.videoAlt ?? "" } : undefined,
     bg: row.bg,
