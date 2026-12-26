@@ -20,7 +20,11 @@ export type IconName =
   | "i-compass"
   | "i-shelf"
   | "i-user"
-  | "i-contrast";
+  | "i-contrast"
+  | "i-photo"
+  | "i-sliders"
+  | "i-plus"
+  | "i-trash";
 
 /** Renders one icon from the sprite below. */
 export function Icon({
@@ -209,6 +213,31 @@ export function IconSprite() {
         <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <circle cx="12" cy="8.4" r="3.8" />
           <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+        </g>
+      </symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3.8" y="5" width="16.4" height="14" rx="1.6" />
+          <circle cx="9" cy="10" r="1.6" />
+          <path d="m4.4 17 4.4-3.8 3 2.4 3.4-3.6 4.6 4.4" />
+        </g>
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 6.5h8M17 6.5h3M4 12h2.5M11.5 12H20M4 17.5h9M18 17.5h2" />
+          <circle cx="14.5" cy="6.5" r="2.3" />
+          <circle cx="9" cy="12" r="2.3" />
+          <circle cx="15.5" cy="17.5" r="2.3" />
+        </g>
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5v14M5 12h14" />
+        </g>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v5M13.8 11v5" />
         </g>
       </symbol>
       <symbol id="i-contrast" viewBox="0 0 24 24">

@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
-import { UserButton } from "@clerk/nextjs";
-import { AdminNav, AdminNavFallback } from "@/components/admin/admin-nav";
-import { BrandLogo } from "@/components/layout/brand";
-import { btn } from "@/lib/button";
+import { AdminSidebar, AdminTopBar } from "@/components/admin/admin-sidebar";
 
 export const metadata: Metadata = {
   title: "Admin · Voxel",
@@ -25,32 +20,13 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       >
         Skip to content
       </a>
-      <header className="sticky top-[env(safe-area-inset-top,0px)] z-50 border-b border-line bg-bg/94 backdrop-blur-md backdrop-saturate-150">
-        <div className="wrap flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 py-2">
-          <Link
-            className="inline-flex min-h-11 items-center gap-3 text-ink no-underline"
-            href="/admin"
-            aria-label="Voxel admin, overview"
-          >
-            <BrandLogo />
-            <span className="font-mono text-micro text-ink-3 uppercase">Admin</span>
-          </Link>
-          <Suspense fallback={<AdminNavFallback />}>
-            <AdminNav />
-          </Suspense>
-          <div className="ml-auto flex items-center gap-3">
-            <Link href="/" className={btn({ variant: "ghost", size: "sm" })}>
-              Back to the shop
-            </Link>
-            <UserButton
-              appearance={{ elements: { userButtonTrigger: "size-11 justify-center rounded-md" } }}
-            />
-          </div>
-        </div>
-      </header>
-      <main id="main" className="wrap grid gap-8 pt-8 pb-section">
-        {children}
-      </main>
+      <AdminTopBar />
+      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+        <AdminSidebar />
+        <main id="main" className="wrap grid w-full content-start gap-8 pt-8 pb-section">
+          {children}
+        </main>
+      </div>
     </>
   );
 }
