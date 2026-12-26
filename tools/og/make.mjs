@@ -1,9 +1,7 @@
 /**
- * Makes the pictures that show when a link to the shop is shared (WhatsApp, Instagram):
- *
- *   app/opengraph-image.jpg     the shop's own, from the logo, the headline and three pieces
- *   public/img/<name>-og.jpg    one per built-in product photo; uploads get theirs from
- *                               Cloudinary (previewImage() in lib/images.ts)
+ * Makes app/opengraph-image.jpg, the picture that shows when a link to the shop is shared
+ * (WhatsApp, Instagram), from the logo, the headline and three pieces. A product's own
+ * link shows its photo instead, made by Cloudinary (previewImage() in lib/images.ts).
  *
  *   npm run og                      with `npm run dev` running; the first three pieces
  *   npm run og -- dragon-lamp …     name the pieces, left to right
@@ -32,7 +30,6 @@ const pieces = await page.evaluate(() => {
     return {
       slug: link.getAttribute("href").split("/").pop(),
       src: largest.split(" ")[0],
-      bg: card.style.getPropertyValue("--vbg"),
     };
   });
 });
@@ -58,14 +55,6 @@ const display = "font-family:var(--font-archivo);font-variation-settings:'wdth' 
 // The photos fade into their own near-black backdrop, so the three stand on one ground.
 const piece = (p, left, size, z) =>
   `<img src="${p.src}" style="position:absolute;left:${left}px;bottom:0;width:${size}px;height:${size}px;object-fit:cover;z-index:${z};mix-blend-mode:lighten">`;
-
-for (const p of pieces.filter((p) => p.src.startsWith("/img/"))) {
-  const file = p.src.replace(/^\/img\//, "").replace(/-896\.webp$/, "");
-  await shoot(
-    `<div style="display:grid;place-items:center;width:1200px;height:630px;background:${p.bg}"><img src="${p.src}" style="width:630px;height:630px"></div>`,
-    `public/img/${file}-og.jpg`,
-  );
-}
 
 await shoot(
   `<div style="position:relative;width:1200px;height:630px;background:var(--vitrine);color:#ecf2eb;overflow:hidden">

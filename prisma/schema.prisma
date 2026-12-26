@@ -79,8 +79,8 @@ model Product {
   description String
   /// Alt text of the main photo.
   alt         String
-  /// The main photo, square: a local set in public/img (`<img>-560.webp`,
-  /// `<img>-896.webp`) or a Cloudinary upload. Exactly one is set (a CHECK).
+  /// The main photo, square: a Cloudinary upload (`imageId`) or a local basename
+  /// (`img`, which no piece uses any more). Exactly one is set (a CHECK).
   img         String?
   imageId     String?
   /// Backdrop behind the photo, sampled from its edge so the frame disappears.
@@ -130,8 +130,8 @@ model ProductPhoto {
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   position  Int
-  /// A square pair in public/img/gallery (`<file>-560.webp`, `<file>-896.webp`) or
-  /// a Cloudinary upload. Exactly one is set (a CHECK).
+  /// A Cloudinary upload (`imageId`) or a local basename (`file`, which no row uses
+  /// any more). Exactly one is set (a CHECK).
   file      String?
   imageId   String?
   alt       String

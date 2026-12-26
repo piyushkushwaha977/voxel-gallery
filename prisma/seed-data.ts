@@ -26,7 +26,7 @@ export type SeedProduct = {
   blurb: string;
   desc: string;
   alt: string;
-  /** Basename of the photo set in /public/img; the seed uploads its square one. */
+  /** Basename of its photos: square in prisma/photos, wide in public/img. */
   img: string;
   bg: string;
   accent: string;

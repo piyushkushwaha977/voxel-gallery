@@ -8,7 +8,7 @@ description: Add, edit, hide, reorder or remove a Voxel product, its photos or i
 Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `prisma/schema.prisma`). Pages read them through `lib/catalog-data.ts`, one cached query tagged `products` (and `hero`); client components get the list from `useCatalog()`. Nothing in the app imports product data from a file.
 
 - **The admin panel is the way to add, edit, hide, reorder or delete a product**, to give it extra photos and a video, and to replace a hero slide's photo: `/admin` (admins only). Its actions validate with zod, write through Prisma and call `updateTag(...)` so every page picks the change up.
-- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). It creates what is missing, then uploads a piece's main photo to Cloudinary if the piece still points at the local file. It never overwrites an admin's edit, and seeds no extra photos, video or likes.
+- **A fresh database** gets the six opening pieces and their six hero slides from `npm run db:seed` (`prisma/seed.ts`, data in `prisma/seed-data.ts`). It creates only what is missing, uploading a new piece's main photo from `prisma/photos` to Cloudinary first. It never overwrites an admin's edit, and seeds no extra photos, video or likes.
 
 `$ARGUMENTS` may name the product. If the physical details (height, material, layer height, print time, lead time) or the photo are missing, ask: they cannot be invented, and `heightMm`/`layerMm`/`printMins` feed the layer count and print-time copy.
 
@@ -24,7 +24,7 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 | `price` | whole rupees (`3499`) |
 | `baseLikes` | the starting count, 0 for every piece; real likes are added on top. Never make likes up |
 | `blurb` / `description` / `alt` | card line / long paragraph / real alt text for the main photo |
-| `img` / `imageId` | the main photo: local basename **or** Cloudinary public id, exactly one (a CHECK) |
+| `imageId` / `img` | the main photo: a Cloudinary public id **or** a local basename, exactly one (a CHECK). Always `imageId`: no local square photo is left |
 | `bg` | backdrop hex, sampled from the photo's edge so the frame disappears |
 | `accent` | the piece's colour; tints light and rules, never text |
 | `boxTop/Bottom/Left/Right` | where the piece sits in the square photo, % of the frame: the height ruler's box |
@@ -42,9 +42,7 @@ Products live in the database (`Product`, `ProductPhoto` and `HeroSlide` in `pri
 `lib/images.ts` turns a row's reference into URLs:
 
 ```
-local     public/img/<img>-560.webp, -896.webp            square: the seed uploads the -896 one
-          public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only
-          public/img/<img>-og.jpg                          the shared-link picture (npm run og)
+local     public/img/<img>-wide-800.webp, -wide-1200.webp  4:3: the hero slide only, on computers
 Cloudinary getCldImageUrl(id, c_fill, g_auto) at the same sizes
           previewImage(): the main photo on its backdrop, 1200 x 630 JPEG, for shared links
           videoClip(): the clip at most 1280px wide, and its first frame as the cover

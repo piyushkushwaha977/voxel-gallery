@@ -1,15 +1,13 @@
 /**
  * Seeds the six opening pieces and their six hero slides: `npm run db:seed`.
  *
- * Two steps, both safe to run again:
+ * Create-only: a piece or slide that already exists is left exactly as it is, so a
+ * second run uploads nothing and never undoes an admin's edits. The hero gets its six
+ * slides here and nowhere else; the database refuses a seventh (see the
+ * products_and_hero_slides migration).
  *
- *   1. Create what is missing. A piece or slide that already exists is left exactly as
- *      it is, so a second run never undoes an admin's edits. The hero gets its six
- *      slides here and nowhere else; the database refuses a seventh (see the
- *      products_and_hero_slides migration).
- *   2. Move each piece's main photo from public/img to Cloudinary, where the admin's
- *      uploads live. A piece that already has an upload is skipped, so a photo an admin
- *      chose is never replaced. The hero's wide photos stay in public/img.
+ * A piece's main photo goes from prisma/photos to Cloudinary, where the admin's uploads
+ * live. The hero's wide photos are served from public/img.
  *
  * Runs under tsx, outside Next.js, so it builds its own Prisma client and Cloudinary
  * setup rather than importing lib/db.ts and lib/cloudinary.ts (both server-only), and
@@ -20,7 +18,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../lib/generated/prisma/client";
 import { UPLOAD_FOLDERS } from "../lib/validation";
-import { SEED_PRODUCTS } from "./seed-data";
+import { SEED_PRODUCTS, type SeedProduct } from "./seed-data";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -40,13 +38,14 @@ cloudinary.config({
   secure: true,
 });
 
-async function createMissing() {
-  for (const [i, p] of SEED_PRODUCTS.entries()) {
-    const position = i + 1;
-    const product = await db.product.upsert({
-      where: { slug: p.id },
-      update: {},
-      create: {
+/** Creates one piece with its photo already uploaded, and returns its row id. */
+async function createProduct(p: SeedProduct, position: number): Promise<string> {
+  const { public_id: imageId } = await cloudinary.uploader.upload(`prisma/photos/${p.img}.webp`, {
+    folder: UPLOAD_FOLDERS.products,
+  });
+  try {
+    const { id } = await db.product.create({
+      data: {
         slug: p.id,
         no: p.no,
         title: p.title,
@@ -57,7 +56,7 @@ async function createMissing() {
         blurb: p.blurb,
         description: p.desc,
         alt: p.alt,
-        img: p.img,
+        imageId,
         bg: p.bg,
         accent: p.accent,
         boxTop: p.sq.top,
@@ -76,13 +75,29 @@ async function createMissing() {
       },
       select: { id: true },
     });
+    console.log(`Created ${p.id}, photo ${imageId}`);
+    return id;
+  } catch (err) {
+    // Nothing points at the upload, so it goes. If that fails too, name it.
+    await cloudinary.uploader
+      .destroy(imageId)
+      .catch(() => console.error(`Left behind in Cloudinary: ${imageId}`));
+    throw err;
+  }
+}
+
+async function main() {
+  for (const [i, p] of SEED_PRODUCTS.entries()) {
+    const position = i + 1;
+    const existing = await db.product.findUnique({ where: { slug: p.id }, select: { id: true } });
+    const productId = existing?.id ?? (await createProduct(p, position));
 
     await db.heroSlide.upsert({
       where: { position },
       update: {},
       create: {
         position,
-        productId: product.id,
+        productId,
         img: p.img,
         bg: p.bg,
         boxTop: p.wide.top,
@@ -92,41 +107,9 @@ async function createMissing() {
       },
     });
   }
-}
-
-/** Uploads one piece's main photo and points the piece at it. False if it had one already. */
-async function moveMainPhoto(slug: string): Promise<boolean> {
-  const { id, img } = await db.product.findUniqueOrThrow({
-    where: { slug },
-    select: { id: true, img: true },
-  });
-  if (!img) return false;
-
-  const { public_id: imageId } = await cloudinary.uploader.upload(`public/img/${img}-896.webp`, {
-    folder: UPLOAD_FOLDERS.products,
-  });
-  try {
-    // `img` again in the filter: if an admin replaced the photo meanwhile, theirs stays.
-    await db.product.update({ where: { id, img }, data: { img: null, imageId } });
-  } catch (err) {
-    // Nothing points at the upload, so it goes. If that fails too, name it.
-    await cloudinary.uploader
-      .destroy(imageId)
-      .catch(() => console.error(`Left behind in Cloudinary: ${imageId}`));
-    throw err;
-  }
-  console.log(`${slug}: main photo is now ${imageId}`);
-  return true;
-}
-
-async function main() {
-  await createMissing();
-
-  let moved = 0;
-  for (const p of SEED_PRODUCTS) if (await moveMainPhoto(p.id)) moved++;
 
   const [products, slides] = await Promise.all([db.product.count(), db.heroSlide.count()]);
-  console.log(`Seeded: ${products} products, ${slides} hero slides, ${moved} photos moved to Cloudinary.`);
+  console.log(`Seeded: ${products} products, ${slides} hero slides.`);
 }
 
 main()

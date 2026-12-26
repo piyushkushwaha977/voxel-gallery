@@ -4,7 +4,8 @@ import type { HeroPiece, ProductVideo, SquareImage } from "@/lib/products";
 /**
  * Every photo is either a Cloudinary upload (every product's) or a local file under
  * public/img (the hero's six wide photos, until an admin replaces them). These turn the
- * database's reference into the exact URLs the page renders.
+ * database's reference into the exact URLs the page renders. The square and gallery
+ * helpers can still name a local file, but no row does and no such file is left.
  *
  * Cloudinary crops with `c_fill,g_auto` to the size asked for, so an upload of any
  * shape comes out square (or 4:3 for the hero). The admin's box editor builds its
@@ -30,7 +31,7 @@ export function galleryImage(file: string | null, imageId: string | null): Squar
 /**
  * The picture a shared link shows (WhatsApp, Instagram): the main photo, centred on its
  * own backdrop at 1200 x 630. A JPEG on purpose: link previews are the one place where
- * WebP is not safe to assume. Built-in photos have a ready-made file (`npm run og`).
+ * WebP is not safe to assume.
  */
 export function previewImage(img: string | null, imageId: string | null, bg: string): string {
   if (!imageId) return `/img/${img}-og.jpg`;
