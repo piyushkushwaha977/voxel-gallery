@@ -10,14 +10,16 @@ import { CustomBand } from "@/components/sections/custom-band";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { Faq } from "@/components/sections/faq";
 import { Closing } from "@/components/sections/closing";
-import { getHeroPieces } from "@/lib/catalog-data";
+import { lowestPrice } from "@/lib/catalog";
+import { getAllProducts, getHeroPieces } from "@/lib/catalog-data";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   // The hero's colours also run through the spool strip and the steps. Cached
   // (lib/catalog-data.ts), so this is part of the prerendered page.
-  const accents = (await getHeroPieces()).map((p) => p.accent);
+  const [pieces, products] = await Promise.all([getHeroPieces(), getAllProducts()]);
+  const accents = pieces.map((p) => p.accent);
   return (
     <ProductSheetProvider>
       <a
@@ -29,7 +31,7 @@ export default async function Home() {
       <SiteHeader />
       <main id="top">
         <Hero />
-        <SpoolStrip accents={accents} />
+        <SpoolStrip accents={accents} priceFrom={lowestPrice(products)} />
         <Shelf />
         <HowItWorks accents={accents} />
         <CustomBand />

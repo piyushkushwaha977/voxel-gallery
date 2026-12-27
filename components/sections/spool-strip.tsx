@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { STUDIO_SPECS } from "@/lib/site-config";
+import { studioSpecs } from "@/lib/site-config";
 import { revealChild, revealGroup, revealViewport } from "@/lib/motion";
 
 /**
@@ -11,9 +11,12 @@ import { revealChild, revealGroup, revealViewport } from "@/lib/motion";
  */
 export function SpoolStrip({
   accents,
+  priceFrom,
 }: {
   /** The hero pieces' colours, in rotation order. */
   accents: string[];
+  /** The cheapest piece's price, as shown. */
+  priceFrom: string;
 }) {
   return (
     <section className="border-y border-line bg-bg-2" aria-label="Studio specs">
@@ -34,7 +37,7 @@ export function SpoolStrip({
           whileInView="shown"
           viewport={revealViewport}
         >
-          {STUDIO_SPECS.map((s, i) => (
+          {studioSpecs(priceFrom).map((s, i) => (
             <motion.div
               key={s.term}
               className="grid content-start gap-2 border-l border-line px-4 py-5 before:mb-1 before:block before:h-1 before:w-8 before:rounded-full before:bg-(--piece) before:content-['']"

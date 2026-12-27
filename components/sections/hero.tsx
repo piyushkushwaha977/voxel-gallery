@@ -1,4 +1,5 @@
 import { GENERAL_MSG } from "@/lib/site-config";
+import { lowestPrice } from "@/lib/catalog";
 import { waLink } from "@/lib/format";
 import { getAllProducts, getHeroPieces } from "@/lib/catalog-data";
 import { getContact } from "@/lib/settings-data";
@@ -114,7 +115,8 @@ export async function Hero() {
               </a>
             </div>
             <p className={cn("text-mini text-ink-3", ENTER)} style={step(5)}>
-              Prices from ₹449 · Most pieces ready in 1 to 2 weeks
+              {/* one string: split around the price, the line is spaced a little differently */}
+              {`Prices from ${lowestPrice(products)} · Most pieces ready in 1 to 2 weeks`}
             </p>
           </div>
 

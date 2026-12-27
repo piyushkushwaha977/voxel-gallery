@@ -33,15 +33,15 @@ export const FOOTER = {
   copyright: "© 2026 Voxel · 3D prints, finished by hand",
 } as const;
 
-/** Studio specs strip under the hero. */
-export const STUDIO_SPECS = [
+/** Studio specs strip under the hero. The price is lowestPrice() of what is on the shelf. */
+export const studioSpecs = (priceFrom: string) => [
   { term: "Finest layer", value: "0.05 mm" },
   { term: "Materials", value: "PLA, PETG, resin" },
   { term: "Finishes", value: "Raw, primed, painted" },
   { term: "Sizes", value: "5 to 40 cm" },
-  { term: "Prices", value: "From ₹449" },
+  { term: "Prices", value: `From ${priceFrom}` },
   { term: "Made in", value: "India" },
-] as const;
+];
 
 export const LIKE_STORAGE_KEY = "voxel-likes";
 export const THEME_STORAGE_KEY = "voxel-theme";

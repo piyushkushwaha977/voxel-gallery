@@ -38,6 +38,11 @@ export type ProductFilter = {
   max?: PriceCap;
 };
 
+/** "Prices from ₹449": the cheapest piece on the list. */
+export function lowestPrice(products: Product[]): string {
+  return formatPrice(Math.min(...products.map((p) => p.price)));
+}
+
 /**
  * A plain-language way in, for a visitor who does not know the catalogue's words yet
  * ("A gift", "Lights up"). It is just a filter with a name.
