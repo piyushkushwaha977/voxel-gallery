@@ -13,14 +13,12 @@
  * setup rather than importing lib/db.ts and lib/cloudinary.ts (both server-only), and
  * loads the same env files as prisma.config.ts.
  */
-import { config } from "dotenv";
+import "./load-env"; // first: lib/validation reads a variable as it loads
 import { v2 as cloudinary } from "cloudinary";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../lib/generated/prisma/client";
 import { UPLOAD_FOLDERS } from "../lib/validation";
 import { SEED_PRODUCTS, type SeedProduct } from "./seed-data";
-
-config({ path: [".env.local", ".env"], quiet: true });
 
 function env(name: string): string {
   const value = process.env[name];

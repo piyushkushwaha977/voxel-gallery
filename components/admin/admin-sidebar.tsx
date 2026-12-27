@@ -30,6 +30,7 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/products", label: "Products", icon: "i-shelf" },
   { href: "/admin/categories", label: "Categories and tags", icon: "i-filter" },
   { href: "/admin/hero", label: "Hero", icon: "i-photo" },
+  { href: "/admin/storage", label: "Storage", icon: "i-storage" },
   { href: "/admin/users", label: "Users", icon: "i-user" },
   { href: "/admin/settings", label: "Settings", icon: "i-sliders" },
 ];

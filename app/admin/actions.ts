@@ -6,12 +6,13 @@ import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { adminOrError, invalid, invalidField, moveOne } from "@/lib/admin-action";
 import { HERO_TAG, PRODUCTS_TAG } from "@/lib/catalog-data";
-import { deleteUpload, prepareClip } from "@/lib/cloudinary";
+import { cloudinaryReason, deleteUpload, prepareClip } from "@/lib/cloudinary";
 import { VISIBILITY_TAG } from "@/lib/likes";
 import { SETTINGS_TAG } from "@/lib/settings-data";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { formValues, type FormState } from "@/lib/admin-form";
+import { missingUploads } from "@/lib/uploads";
 import { syncAllUsers } from "@/lib/users";
 import {
   CreateProductSchema,
@@ -33,7 +34,10 @@ import {
  * removed from Cloudinary. Only uploads: the local files under public are never touched.
  */
 
-/** Deletes an upload the database no longer points at. A failure is logged, never fatal. */
+/**
+ * Deletes an upload the database no longer points at. A failure is logged, never fatal:
+ * the file then shows up at /admin/storage.
+ */
 async function dropUpload(
   publicId: string | null | undefined,
   kind: "image" | "video" = "image",
@@ -42,8 +46,36 @@ async function dropUpload(
   try {
     await deleteUpload(publicId, kind);
   } catch (err) {
-    console.error("Could not delete a replaced Cloudinary upload:", publicId, err);
+    console.error("Could not delete a replaced Cloudinary upload:", publicId, cloudinaryReason(err));
   }
+}
+
+/**
+ * A form left open in an old tab can name an upload that another save, or the clean-up at
+ * /admin/storage, has deleted since. Says so on the field, before anything is written.
+ * `had` is what the piece uses already, which needs no asking.
+ */
+async function goneFromCloudinary(
+  d: Pick<ProductInput, "imageId" | "photos" | "video">,
+  had: ReadonlySet<string>,
+): Promise<FormState | null> {
+  const videoId = d.video && "videoId" in d.video ? d.video.videoId : null;
+  const photoIds = d.photos.map((ph) => ("imageId" in ph ? ph.imageId : null));
+  const isNew = (id: string | null | undefined): id is string => Boolean(id) && !had.has(id!);
+  const missing = await missingUploads([
+    ...[d.imageId, ...photoIds].filter(isNew).map((id) => ({ id, kind: "image" as const })),
+    ...[videoId].filter(isNew).map((id) => ({ id, kind: "video" as const })),
+  ]);
+  if (!missing.size) return null;
+
+  if (d.imageId && missing.has(d.imageId)) {
+    return invalidField("imageId", "This photo has been deleted since. Upload it again");
+  }
+  const photo = photoIds.findIndex((id) => id && missing.has(id));
+  if (photo !== -1) {
+    return invalidField("photos", `Photo ${photo + 1} has been deleted since. Remove it and upload it again`);
+  }
+  return invalidField("video", "This video has been deleted since. Upload it again");
 }
 
 /** Gets a new clip ready to play. Without it the clip still works, only slower at first. */
@@ -51,7 +83,7 @@ async function warmClip(publicId: string): Promise<void> {
   try {
     await prepareClip(publicId);
   } catch (err) {
-    console.error("Could not prepare an uploaded clip:", publicId, err);
+    console.error("Could not prepare an uploaded clip:", publicId, cloudinaryReason(err));
   }
 }
 
@@ -145,7 +177,7 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
   if (await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } })) {
     return invalidField("slug", "Another piece already uses this slug");
   }
-  const gone = await goneFromLists(d);
+  const gone = (await goneFromLists(d)) ?? (await goneFromCloudinary(d, new Set()));
   if (gone) return gone;
 
   // The next catalogue number after the highest, and the last place on the shelf.
@@ -217,7 +249,10 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
   if (d.photos.some((ph) => "file" in ph && !ownFiles.has(ph.file))) return notItsOwn();
   if (d.video && "file" in d.video && d.video.file !== current.videoFile) return notItsOwn();
 
-  const gone = await goneFromLists(d);
+  const had = [current.imageId, current.videoId, ...current.photos.map((ph) => ph.imageId)];
+  const gone =
+    (await goneFromLists(d)) ??
+    (await goneFromCloudinary(d, new Set(had.filter((id) => id !== null))));
   if (gone) return gone;
 
   const newPhoto = d.imageId && d.imageId !== current.imageId ? d.imageId : null;
@@ -371,6 +406,9 @@ export async function replaceHeroPhoto(_prev: FormState, formData: FormData): Pr
   if (!slide) return { status: "error", message: "There is no such slide." };
 
   const newPhoto = d.imageId && d.imageId !== slide.imageId ? d.imageId : null;
+  if (newPhoto && (await missingUploads([{ id: newPhoto, kind: "image" }])).size) {
+    return invalidField("imageId", "This photo has been deleted since. Upload it again");
+  }
   await db.heroSlide.update({
     where: { id: slide.id },
     data: {

@@ -2,7 +2,9 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { cloudinaryReason } from "@/lib/cloudinary";
 import { db } from "@/lib/db";
+import { readAllowance, readUploads } from "@/lib/uploads";
 
 /**
  * What the admin pages read. Uncached on purpose: the admin should see the database
@@ -132,6 +134,28 @@ export async function getAdminSettings() {
     where: { id: 1 },
     select: { whatsapp: true, email: true, instagram: true },
   });
+}
+
+/** The uploads, sorted by whether the shop uses them. Null if Cloudinary does not answer. */
+export async function getAdminUploads() {
+  await adminOnly();
+  try {
+    return await readUploads();
+  } catch (err) {
+    console.error("Could not list the uploads:", cloudinaryReason(err));
+    return null;
+  }
+}
+
+/** This month's Cloudinary allowance used, in percent. Null if it does not answer. */
+export async function getAdminAllowance() {
+  await adminOnly();
+  try {
+    return await readAllowance();
+  } catch (err) {
+    console.error("Could not read Cloudinary's usage:", cloudinaryReason(err));
+    return null;
+  }
 }
 
 export async function listAdminUsers() {

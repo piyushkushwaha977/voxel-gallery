@@ -20,17 +20,26 @@ export function getCloudinary() {
       api_key: requireEnv("NEXT_PUBLIC_CLOUDINARY_API_KEY"),
       api_secret: requireEnv("CLOUDINARY_API_SECRET"),
       secure: true,
+      // Without it, a failed Admin API call rejects with the request it made, the API key
+      // and secret included, and whatever logs the error logs those too.
+      hide_sensitive: true,
     });
     configured = true;
   }
   return cloudinary;
 }
 
+/** Why a call failed, in one line for the log: the SDK rejects with several shapes. */
+export function cloudinaryReason(err: unknown): string {
+  const e = err as { message?: unknown; error?: { message?: unknown } } | null;
+  return String(e?.error?.message ?? e?.message ?? "no reason given");
+}
+
 /**
  * Deletes one upload by public id and purges its CDN copies. An asset that is
  * already gone counts as done. Only ever called for an upload the admin replaced or
- * deleted: the local files under public are never touched. Cloudinary
- * keeps images and videos apart, so the kind has to be said.
+ * deleted, or one nothing uses (/admin/storage): the local files under public are never
+ * touched. Cloudinary keeps images and videos apart, so the kind has to be said.
  */
 export async function deleteUpload(publicId: string, kind: "image" | "video"): Promise<void> {
   const res = (await getCloudinary().uploader.destroy(publicId, {

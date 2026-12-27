@@ -32,12 +32,25 @@ export const MergeLikesSchema = z.array(SlugSchema).max(200);
 
 /* ---------- admin ---------- */
 
+/**
+ * The Cloudinary folder this copy of the shop keeps its uploads in. Every copy with its
+ * own database needs its own: /admin/storage deletes what the database does not use, so
+ * two sharing a folder would delete each other's photos. That is why it has no default.
+ */
+const uploadRoot = process.env.NEXT_PUBLIC_UPLOAD_ROOT;
+if (!uploadRoot || !/^[\w-]{1,40}$/.test(uploadRoot)) {
+  throw new Error(
+    "NEXT_PUBLIC_UPLOAD_ROOT is not set, or is not one plain folder name: see .env.example.",
+  );
+}
+export const UPLOAD_ROOT: string = uploadRoot;
+
 /** Where the admin's uploads go; the signing route refuses any other folder. */
 export const UPLOAD_FOLDERS = {
-  products: "voxel/products",
-  hero: "voxel/hero",
-  gallery: "voxel/gallery",
-  videos: "voxel/videos",
+  products: `${UPLOAD_ROOT}/products`,
+  hero: `${UPLOAD_ROOT}/hero`,
+  gallery: `${UPLOAD_ROOT}/gallery`,
+  videos: `${UPLOAD_ROOT}/videos`,
 } as const;
 
 /** Extra photos on one product page, after the main one. */
@@ -285,6 +298,14 @@ export const MoveInListSchema = z.object({
   list: z.enum(["category", "tag", "shortcut"]),
   id: z.string().trim().min(1).max(80),
   direction: z.enum(["up", "down"]),
+});
+
+/** The most files one press of the button on /admin/storage deletes. */
+export const MAX_DELETE_UPLOADS = 100;
+
+/** The unused uploads the admin was shown. What may go is worked out again on the server. */
+export const DeleteUploadsSchema = z.object({
+  ids: jsonField(z.array(z.string().min(1).max(300)).min(1).max(MAX_DELETE_UPLOADS)),
 });
 
 export const SetRoleSchema = z.object({

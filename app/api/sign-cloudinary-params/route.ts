@@ -8,7 +8,7 @@ import { SignUploadSchema, UPLOAD_FOLDERS } from "@/lib/validation";
  * <CldUploadWidget>: it signs the widget's upload parameters with the API secret,
  * which never leaves the server. Only the admin panel uploads, so only an admin gets
  * a signature: 401 signed out, 403 for anyone else. The role comes from the session
- * token (lib/auth.ts), not the database. It signs uploads into the two admin
+ * token (lib/auth.ts), not the database. It signs uploads into the admin's four
  * folders only (UPLOAD_FOLDERS), so a signature cannot put a file anywhere else.
  * Runs on Node.js (the default): the Cloudinary SDK does not run on Edge.
  */

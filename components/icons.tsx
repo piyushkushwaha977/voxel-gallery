@@ -23,6 +23,7 @@ export type IconName =
   | "i-contrast"
   | "i-photo"
   | "i-sliders"
+  | "i-storage"
   | "i-plus"
   | "i-trash";
 
@@ -228,6 +229,12 @@ export function IconSprite() {
           <circle cx="14.5" cy="6.5" r="2.3" />
           <circle cx="9" cy="12" r="2.3" />
           <circle cx="15.5" cy="17.5" r="2.3" />
+        </g>
+      </symbol>
+      <symbol id="i-storage" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="4.8" width="16" height="4.4" rx="1.2" />
+          <path d="M5.6 9.2v8.4a1.6 1.6 0 0 0 1.6 1.6h9.6a1.6 1.6 0 0 0 1.6-1.6V9.2M10 13h4" />
         </g>
       </symbol>
       <symbol id="i-plus" viewBox="0 0 24 24">

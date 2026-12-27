@@ -16,6 +16,12 @@ export function formatNumber(value: number): string {
   return num.format(value);
 }
 
+/** Bytes as people say them: 182850000 -> "182.9 MB". Cloudinary counts in thousands too. */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1_000_000) return `${Math.ceil(bytes / 1000)} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 /** Minutes as print time: 860 -> "14 h 20 m", 45 -> "45 m". */
 export function formatTime(minutes: number): string {
   const m = Math.round(minutes);
