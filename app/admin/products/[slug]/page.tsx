@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getAdminProduct, listCategoriesAndTags } from "@/lib/admin-data";
@@ -7,6 +6,7 @@ import { AdminTitle } from "@/components/admin/admin-title";
 import { ProductForm, type ProductFormValues } from "@/components/admin/product-form";
 import { DeleteProduct } from "@/components/admin/delete-product";
 import { Icon } from "@/components/icons";
+import { AdminLink } from "@/components/admin/unsaved-guard";
 import { btn } from "@/lib/button";
 
 /** /admin/products/[slug] — edit one piece, or delete it. */
@@ -78,14 +78,14 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
         }
         action={
           <div className="flex flex-wrap gap-3">
-            <Link href="/admin/products" className={btn({ variant: "ghost", size: "sm" })}>
+            <AdminLink href="/admin/products" className={btn({ variant: "ghost", size: "sm" })}>
               All pieces
-            </Link>
+            </AdminLink>
             {product.hidden ? null : (
-              <Link href={productHref({ id: product.slug })} className={btn({ variant: "ghost", size: "sm" })}>
+              <AdminLink href={productHref({ id: product.slug })} className={btn({ variant: "ghost", size: "sm" })}>
                 See it in the shop
                 <Icon name="i-arrow" />
-              </Link>
+              </AdminLink>
             )}
           </div>
         }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminSidebar, AdminTopBar } from "@/components/admin/admin-sidebar";
+import { UnsavedGuard } from "@/components/admin/unsaved-guard";
 
 export const metadata: Metadata = {
   title: "Admin · Voxel",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <>
+    <UnsavedGuard>
       <a
         className="absolute top-[-80px] left-3 z-100 rounded-md bg-ink px-4 py-3 font-semibold text-bg no-underline focus-visible:top-[calc(12px+env(safe-area-inset-top,0px))]"
         href="#main"
@@ -27,6 +28,6 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           {children}
         </main>
       </div>
-    </>
+    </UnsavedGuard>
   );
 }

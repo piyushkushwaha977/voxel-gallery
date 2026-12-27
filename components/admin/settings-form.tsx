@@ -9,6 +9,7 @@ import { Icon } from "@/components/icons";
 import { bind, Field } from "./field";
 import { FormStatus } from "./form-status";
 import { INPUT, PANEL } from "./styles";
+import { useUnsavedChanges } from "./unsaved-guard";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +23,12 @@ import { cn } from "@/lib/utils";
  */
 export function SettingsForm({ contact }: { contact: Contact }) {
   const [state, run, pending] = useActionState(saveSettings, IDLE);
+  const formRef = useUnsavedChanges(state);
   const { whatsapp, email, instagram } = contact;
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();

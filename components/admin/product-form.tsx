@@ -20,6 +20,7 @@ import {
   SELECT_WRAP,
   TEXTAREA,
 } from "./styles";
+import { useUnsavedChanges } from "./unsaved-guard";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
 
@@ -108,12 +109,14 @@ export function ProductForm({
     mode === "create" ? createProduct : updateProduct,
     IDLE,
   );
+  const formRef = useUnsavedChanges(state);
   const [slug, setSlug] = useState(initial.slug);
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
   const [hidden, setHidden] = useState(initial.hidden);
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();

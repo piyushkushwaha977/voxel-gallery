@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
+import { AdminLink } from "./unsaved-guard";
 
 /*
  * The admin's one navigation: a column down the left from `lg` up, and below that a
@@ -49,14 +49,14 @@ function Links({ pathname }: { pathname: string | null }) {
       <ul className="m-0 grid list-none gap-1 p-0">
         {ITEMS.map((item) => (
           <li key={item.href}>
-            <Link
+            <AdminLink
               href={item.href}
               aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
               className={LINK}
             >
               <Icon name={item.icon} />
               {item.label}
-            </Link>
+            </AdminLink>
           </li>
         ))}
       </ul>
@@ -79,23 +79,23 @@ function NavLinks() {
 
 function AdminBrand() {
   return (
-    <Link
+    <AdminLink
       className="inline-flex min-h-11 items-center gap-3 text-ink no-underline"
       href="/admin"
       aria-label="Voxel admin, overview"
     >
       <BrandLogo />
       <span className="font-mono text-micro text-ink-3 uppercase">Admin</span>
-    </Link>
+    </AdminLink>
   );
 }
 
 function BackToShop() {
   return (
-    <Link href="/" className={LINK}>
+    <AdminLink href="/" className={LINK}>
       <Icon name="i-arrow" className="rotate-180" />
       Back to the shop
-    </Link>
+    </AdminLink>
   );
 }
 

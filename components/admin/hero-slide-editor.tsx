@@ -1,13 +1,13 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
-import Link from "next/link";
 import { replaceHeroPhoto } from "@/app/admin/actions";
 import { fieldError, IDLE } from "@/lib/admin-form";
 import type { Box } from "@/lib/products";
 import { PhotoField } from "./photo-field";
 import { FormStatus } from "./form-status";
 import { PANEL } from "./styles";
+import { AdminLink, useUnsavedChanges } from "./unsaved-guard";
 import { btn } from "@/lib/button";
 
 export type HeroSlideValues = {
@@ -26,10 +26,12 @@ export type HeroSlideValues = {
  */
 export function HeroSlideEditor({ slide }: { slide: HeroSlideValues }) {
   const [state, run, pending] = useActionState(replaceHeroPhoto, IDLE);
+  const formRef = useUnsavedChanges(state);
   const headingId = `slide-${slide.position}`;
 
   return (
     <form
+      ref={formRef}
       noValidate
       aria-labelledby={headingId}
       onSubmit={(e) => {
@@ -44,12 +46,12 @@ export function HeroSlideEditor({ slide }: { slide: HeroSlideValues }) {
         <h2 className="font-display text-title" id={headingId}>
           Slide {slide.position} · {slide.product.title}
         </h2>
-        <Link
+        <AdminLink
           href={`/admin/products/${slide.product.slug}`}
           className="inline-flex min-h-11 items-center font-mono text-micro text-ink-3 uppercase no-underline transition-colors hover:text-ink"
         >
           No. {slide.product.no} · edit the piece
-        </Link>
+        </AdminLink>
       </div>
       {/* keyed by the saved photo, so a save starts the field fresh from it */}
       <PhotoField
