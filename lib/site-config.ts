@@ -4,7 +4,7 @@
  * address and the Instagram name at /admin/settings, and they are read through
  * getContact() (lib/settings-data.ts, server) or useContact() (client components).
  */
-export const GENERAL_MSG = "Hi! I found Voxel and I'd like to ask about an order.";
+export const GENERAL_MSG = "Hi! I found Voxel and I'd like to ask about a product.";
 
 /*
  * Rooted at "/" so they work from every page: on the home page "/#shelf" only
