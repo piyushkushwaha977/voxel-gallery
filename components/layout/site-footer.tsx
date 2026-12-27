@@ -1,7 +1,13 @@
-import Link from "next/link";
-import { FOOTER, FOOTER_LINKS, IG_PROFILE } from "@/lib/site-config";
+"use client";
 
+import Link from "next/link";
+import { useContact } from "@/components/contact-provider";
+import { instagramUrl } from "@/lib/format";
+import { FOOTER, FOOTER_LINKS } from "@/lib/site-config";
+
+/** A client component because app/error.tsx, which has to be one, renders it too. */
 export function SiteFooter() {
+  const { instagram } = useContact();
   return (
     <footer className="wrap">
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pt-3 pb-8 text-mini text-ink-3">
@@ -17,7 +23,7 @@ export function SiteFooter() {
             </Link>
           ))}
           <a
-            href={IG_PROFILE}
+            href={instagramUrl(instagram)}
             target="_blank"
             rel="noopener"
             className="inline-flex min-h-11 items-center no-underline transition-colors hover:text-ink"

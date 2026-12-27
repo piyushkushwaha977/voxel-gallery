@@ -13,7 +13,7 @@ import {
   type ProductFilter,
 } from "@/lib/catalog";
 import { getCategoryCounts, getProducts, getShopLists } from "@/lib/catalog-data";
-import { getWhatsappNumber } from "@/lib/settings-data";
+import { getContact } from "@/lib/settings-data";
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { ENTER, enterStep } from "@/lib/motion";
@@ -90,11 +90,11 @@ export async function ExploreResults({
 }) {
   const lists = await getShopLists();
   const filter = parseFilter(await searchParams, lists);
-  const [list, counts, all, whatsapp] = await Promise.all([
+  const [list, counts, all, { whatsapp }] = await Promise.all([
     getProducts(filter),
     getCategoryCounts(),
     getProducts(),
-    getWhatsappNumber(),
+    getContact(),
   ]);
   const covers = categoryCovers(all, lists.categories);
 

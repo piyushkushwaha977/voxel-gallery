@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "motion/react";
-import { GENERAL_MSG, instagramDmUrl } from "@/lib/site-config";
-import { useWaLink } from "@/components/contact-provider";
+import { instagramDmUrl } from "@/lib/format";
+import { GENERAL_MSG } from "@/lib/site-config";
+import { useContact, useWaLink } from "@/components/contact-provider";
 import { reveal, revealViewport } from "@/lib/motion";
 import { useIsTouch } from "@/hooks/use-media-query";
 import { Icon } from "@/components/icons";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function Closing() {
   const isTouch = useIsTouch();
   const waLink = useWaLink();
+  const { instagram } = useContact();
 
   return (
     <section className="pt-section" id="closing" aria-labelledby="closing-title">
@@ -48,7 +50,7 @@ export function Closing() {
               </a>
               <a
                 className={cn(btn({ variant: "ghost" }), "max-sm:flex-auto")}
-                href={instagramDmUrl(isTouch)}
+                href={instagramDmUrl(instagram, isTouch)}
                 target="_blank"
                 rel="noopener"
               >

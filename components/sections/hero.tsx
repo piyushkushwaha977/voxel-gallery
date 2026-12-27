@@ -1,7 +1,7 @@
 import { GENERAL_MSG } from "@/lib/site-config";
 import { waLink } from "@/lib/format";
 import { getAllProducts, getHeroPieces } from "@/lib/catalog-data";
-import { getWhatsappNumber } from "@/lib/settings-data";
+import { getContact } from "@/lib/settings-data";
 import { Icon } from "@/components/icons";
 import { HeroSlicer } from "@/components/slicer/hero-slicer";
 import { btn } from "@/lib/button";
@@ -29,10 +29,10 @@ function step(i: number): React.CSSProperties {
 
 export async function Hero() {
   // All cached reads (lib/catalog-data.ts, lib/settings-data.ts), prerendered with the page.
-  const [pieces, products, whatsapp] = await Promise.all([
+  const [pieces, products, { whatsapp }] = await Promise.all([
     getHeroPieces(),
     getAllProducts(),
-    getWhatsappNumber(),
+    getContact(),
   ]);
   return (
     <section

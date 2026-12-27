@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CONTACT, GENERAL_MSG } from "@/lib/site-config";
-import { useWaLink } from "@/components/contact-provider";
+import { GENERAL_MSG } from "@/lib/site-config";
+import { useContact, useWaLink } from "@/components/contact-provider";
 import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/components/icons";
 import { btn } from "@/lib/button";
@@ -16,6 +16,7 @@ export function MobileBar() {
   const [on, setOn] = useState(false);
   const copy = useCopy();
   const waLink = useWaLink();
+  const { email } = useContact();
   const seen = useRef({ heroCtas: true, closing: false });
 
   useEffect(() => {
@@ -65,7 +66,7 @@ export function MobileBar() {
       <button
         className={cn(btn({ variant: "ghost" }), "max-xs:hidden")}
         type="button"
-        onClick={() => void copy(CONTACT.email)}
+        onClick={() => void copy(email)}
       >
         Copy email
       </button>

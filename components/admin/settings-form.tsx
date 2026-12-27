@@ -2,24 +2,27 @@
 
 import { startTransition, useActionState } from "react";
 import { saveSettings } from "@/app/admin/actions";
-import { fieldError, IDLE } from "@/lib/admin-form";
-import { waLink } from "@/lib/format";
+import { IDLE } from "@/lib/admin-form";
+import { instagramUrl, waLink } from "@/lib/format";
+import type { Contact } from "@/lib/settings-data";
 import { Icon } from "@/components/icons";
+import { bind, Field } from "./field";
 import { FormStatus } from "./form-status";
-import { ERROR, HINT, INPUT, LABEL, PANEL } from "./styles";
+import { INPUT, PANEL } from "./styles";
 import { btn } from "@/lib/button";
 import { cn } from "@/lib/utils";
 
 /**
- * The shop's WhatsApp number. `whatsapp` is the saved one, and the test link always
- * opens that, never what is typed but not saved yet.
+ * The shop's contact details. `contact` holds the saved ones, and the test links always
+ * open those, never what is typed but not saved yet. Each input is keyed by its saved
+ * value, so after a save it shows what was stored: the name, not the link pasted.
  *
  * Submitted through onSubmit, not the form's `action` prop, for the reason given in
- * product-form.tsx: React would wipe the input when the server sends back an error.
+ * product-form.tsx: React would wipe the inputs when the server sends back an error.
  */
-export function SettingsForm({ whatsapp }: { whatsapp: string }) {
+export function SettingsForm({ contact }: { contact: Contact }) {
   const [state, run, pending] = useActionState(saveSettings, IDLE);
-  const error = fieldError(state, "whatsapp");
+  const { whatsapp, email, instagram } = contact;
 
   return (
     <form
@@ -31,31 +34,56 @@ export function SettingsForm({ whatsapp }: { whatsapp: string }) {
       }}
       className={cn(PANEL, "max-w-measure-long")}
     >
-      <div className="grid content-start gap-2">
-        <label htmlFor="f-whatsapp" className={LABEL}>
-          WhatsApp number
-        </label>
+      <Field
+        name="whatsapp"
+        label="WhatsApp number"
+        state={state}
+        hint="Start with the country code, e.g. +91 98765 43210."
+      >
         <input
+          key={whatsapp}
           type="tel"
-          id="f-whatsapp"
-          name="whatsapp"
+          {...bind("whatsapp", state, true)}
           autoComplete="off"
           defaultValue={`+${whatsapp}`}
           maxLength={30}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "f-whatsapp-error" : "f-whatsapp-hint"}
           className={cn(INPUT, "max-w-measure-short tabular-nums")}
         />
-        {error ? (
-          <p className={ERROR} id="f-whatsapp-error">
-            {error}
-          </p>
-        ) : (
-          <p className={HINT} id="f-whatsapp-hint">
-            Start with the country code, e.g. +91 98765 43210.
-          </p>
-        )}
-      </div>
+      </Field>
+      <Field
+        name="email"
+        label="Email address"
+        state={state}
+        hint="Visitors can copy it or write to it."
+      >
+        <input
+          key={email}
+          type="email"
+          {...bind("email", state, true)}
+          autoComplete="off"
+          defaultValue={email}
+          maxLength={254}
+          className={cn(INPUT, "max-w-measure-short")}
+        />
+      </Field>
+      <Field
+        name="instagram"
+        label="Instagram"
+        state={state}
+        hint="Your name there, e.g. voxelco.3d, or the link to your profile."
+      >
+        <input
+          key={instagram}
+          type="text"
+          {...bind("instagram", state, true)}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={instagram}
+          maxLength={300}
+          className={cn(INPUT, "max-w-measure-short")}
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={btn()} disabled={pending}>
           {pending ? "Saving…" : "Save changes"}
@@ -68,6 +96,15 @@ export function SettingsForm({ whatsapp }: { whatsapp: string }) {
         >
           <Icon name="i-wa" />
           Test the saved number
+        </a>
+        <a
+          className={btn({ variant: "ghost" })}
+          href={instagramUrl(instagram)}
+          target="_blank"
+          rel="noopener"
+        >
+          <Icon name="i-ig" />
+          Open the saved profile
         </a>
       </div>
       <FormStatus state={state} />

@@ -212,5 +212,9 @@ model ShopSettings {
   id        Int      @id @default(1)
   /// WhatsApp number as wa.me wants it: country code first, digits only (a CHECK).
   whatsapp  String
+  /// Where the email links and Copy buttons point: lowercase (a CHECK).
+  email     String
+  /// Instagram name, without the @ or the link around it (a CHECK).
+  instagram String
   updatedAt DateTime @updatedAt
 }

@@ -30,8 +30,23 @@ export function clamp(value: number, min = 0, max = 1): number {
 
 /**
  * A wa.me link carrying a pre-filled message. `number` is country code first, digits
- * only: getWhatsappNumber() on the server; client components use useWaLink() instead.
+ * only: getContact() on the server; client components use useWaLink() instead.
  */
 export function waLink(number: string, text: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
+/** The shop's profile: has a Message button, and works on desktop where ig.me links do not. */
+export function instagramUrl(name: string): string {
+  return `https://www.instagram.com/${name}/`;
+}
+
+/**
+ * ig.me/m/<name> opens a DM in the Instagram app, but Meta says those links do not
+ * work on Instagram's website, so pointer-and-keyboard visitors get the profile page.
+ * ig.me also cannot pre-fill text, which is why the product sheet copies the message
+ * instead of passing it along.
+ */
+export function instagramDmUrl(name: string, isTouch: boolean): string {
+  return isTouch ? `https://ig.me/m/${name}` : instagramUrl(name);
 }

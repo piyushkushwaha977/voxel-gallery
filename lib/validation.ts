@@ -292,10 +292,18 @@ export const SetRoleSchema = z.object({
   role: z.enum(ROLES),
 });
 
+/** A link to an Instagram profile. The app's Share button adds a "?igsh=..." to it. */
+const INSTAGRAM_PROFILE =
+  /^(?:https?:\/\/)?(?:(?:www|m)\.)?(?:instagram\.com|ig\.me\/m)\/([^/?#]+)\/?(?:[?#].*)?$/;
+
+/** Instagram's own rule for a name, and not the site's address typed with nothing after it. */
+const INSTAGRAM_NAME = /^(?!\.)(?!.*\.\.)(?!(?:www\.)?instagram\.com$)[a-z0-9._]{1,30}(?<!\.)$/;
+
 /**
  * The shop's settings. The number is typed however people write one ("+91 98765
  * 43210") and stored the way wa.me wants it: country code first, digits only. Eleven
- * digits is the least a country code plus a ten-digit number can be.
+ * digits is the least a country code plus a ten-digit number can be. The Instagram name
+ * is typed bare, with its @, or as the profile's link, and stored bare.
  */
 export const SettingsSchema = z.object({
   whatsapp: z
@@ -307,5 +315,17 @@ export const SettingsSchema = z.object({
         .min(1, "Required")
         .regex(/^\d*$/, "Only digits, spaces and a leading +")
         .regex(/^[1-9]\d{10,14}$/, "Include the country code, e.g. +91 98765 43210"),
+    ),
+  email: text(1, 254)
+    .toLowerCase()
+    .pipe(z.email("Not a full email address, e.g. name@gmail.com")),
+  instagram: text(1, 300)
+    .toLowerCase()
+    .transform((v) => (INSTAGRAM_PROFILE.exec(v)?.[1] ?? v).replace(/^@/, ""))
+    .pipe(
+      z
+        .string()
+        .regex(/^[^/]*$/, "Not a link to a profile. Open yours on Instagram and copy its link")
+        .regex(INSTAGRAM_NAME, "Only letters, numbers, dots and underscores, e.g. voxelco.3d"),
     ),
 });

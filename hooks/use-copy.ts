@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { CONTACT } from "@/lib/site-config";
+import { useContact } from "@/components/contact-provider";
 
 /**
  * Copies text, and when the clipboard is blocked selects the on-page address instead
@@ -10,6 +10,7 @@ import { CONTACT } from "@/lib/site-config";
  * visible text, which is what gets selected.
  */
 export function useCopy() {
+  const { email } = useContact();
   return useCallback(
     async (text: string, fallbackEl?: HTMLElement | null, okMessage?: string) => {
       const selectInstead = () => {
@@ -23,7 +24,7 @@ export function useCopy() {
             duration: 3200,
           });
         } else {
-          toast(`Email: ${CONTACT.email}`, { duration: 4000 });
+          toast(`Email: ${email}`, { duration: 4000 });
         }
       };
 
@@ -38,6 +39,6 @@ export function useCopy() {
         selectInstead();
       }
     },
-    [],
+    [email],
   );
 }

@@ -403,7 +403,7 @@ export async function saveSettings(_prev: FormState, formData: FormData): Promis
 
   updateTag(SETTINGS_TAG);
   refresh();
-  return { status: "saved", message: "Saved. Every WhatsApp button now opens this number." };
+  return { status: "saved", message: "Saved. Every contact button now uses these details." };
 }
 
 /* ---------- users ---------- */

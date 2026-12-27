@@ -1,26 +1,9 @@
 /**
- * Single source of truth for contact details and standing copy.
- * The WhatsApp number is not here: the admin edits it at /admin/settings, and it is
- * read through lib/settings-data.ts (server) or useWaLink() (client components).
+ * Standing copy, link lists and storage keys.
+ * The contact details are not here: the admin edits the WhatsApp number, the email
+ * address and the Instagram name at /admin/settings, and they are read through
+ * getContact() (lib/settings-data.ts, server) or useContact() (client components).
  */
-export const CONTACT = {
-  email: "madebyvoxel@gmail.com",
-  instagram: "voxelco.3d",
-} as const;
-
-/** Profile page: has a Message button, and works on desktop where ig.me links do not. */
-export const IG_PROFILE = `https://www.instagram.com/${CONTACT.instagram}/`;
-
-/**
- * ig.me/m/<handle> opens a DM in the Instagram app, but Meta says those links do not
- * work on Instagram's website, so pointer-and-keyboard visitors get the profile page.
- * ig.me also cannot pre-fill text, which is why the product sheet copies the message
- * instead of passing it along.
- */
-export function instagramDmUrl(isTouch: boolean): string {
-  return isTouch ? `https://ig.me/m/${CONTACT.instagram}` : IG_PROFILE;
-}
-
 export const GENERAL_MSG = "Hi! I found Voxel and I'd like to ask about an order.";
 
 /*

@@ -128,7 +128,10 @@ export async function listAdminHeroSlides() {
 
 export async function getAdminSettings() {
   await adminOnly();
-  return db.shopSettings.findUniqueOrThrow({ where: { id: 1 }, select: { whatsapp: true } });
+  return db.shopSettings.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { whatsapp: true, email: true, instagram: true },
+  });
 }
 
 export async function listAdminUsers() {

@@ -8,7 +8,7 @@ import { CatalogProvider } from "@/components/catalog-provider";
 import { ContactProvider } from "@/components/contact-provider";
 import { getAllProducts, getShopLists } from "@/lib/catalog-data";
 import { fontVariables } from "@/lib/fonts";
-import { getWhatsappNumber } from "@/lib/settings-data";
+import { getContact } from "@/lib/settings-data";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
@@ -34,17 +34,17 @@ export const viewport: Viewport = {
 
 /**
  * What client components read from the database: the products with their categories,
- * tags and shortcuts (search, shelf, sheet) and the WhatsApp number. Cached queries, so
+ * tags and shortcuts (search, shelf, sheet) and the contact details. Cached queries, so
  * they are part of the prerendered shell and cost no request per page view.
  */
 async function ShopData({ children }: { children: React.ReactNode }) {
-  const [products, lists, whatsapp] = await Promise.all([
+  const [products, lists, contact] = await Promise.all([
     getAllProducts(),
     getShopLists(),
-    getWhatsappNumber(),
+    getContact(),
   ]);
   return (
-    <ContactProvider whatsapp={whatsapp}>
+    <ContactProvider contact={contact}>
       <CatalogProvider products={products} lists={lists}>
         {children}
       </CatalogProvider>
