@@ -23,6 +23,8 @@ export const FOOTER_LINKS = [
   { href: "/#custom", label: "Custom builds" },
   { href: "/#how", label: "How it works" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
 ] as const;
 
 export const LOGIN_HREF = "/login";

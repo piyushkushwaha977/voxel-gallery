@@ -13,6 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl("/") },
     { url: absoluteUrl("/explore") },
+    { url: absoluteUrl("/privacy") },
+    { url: absoluteUrl("/terms") },
     ...products.map((p) => ({
       url: absoluteUrl(productHref(p)),
       images: [absoluteUrl(p.image.w896)],
