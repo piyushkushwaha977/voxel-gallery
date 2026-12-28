@@ -78,6 +78,7 @@ export default async function PrivacyPage() {
                 <li>Google, only if you choose to continue with Google.</li>
                 <li>Neon runs the database, with the account details and likes named above.</li>
                 <li>Cloudinary stores the product photos and videos and sends them to your browser.</li>
+                <li>Vercel runs the website and receives your IP address when you open a page.</li>
               </ul>
             </>
           ),
